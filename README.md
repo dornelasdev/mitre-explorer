@@ -36,6 +36,14 @@ by default.
 
 ## Quick Start
 
+### Prebuilt Binary
+
+When a release includes binary assets, you can run the explorer without Go.
+See the [installation guide](docs/INSTALL.md) for choosing an archive, checking its
+checksum, and building the first local cache.
+
+### Run From Source
+
 Use the Go version declared in [`go.mod`](go.mod). The full-screen interface uses
 Bubble Tea, Bubbles, and Lip Gloss; `go mod download` fetches the declared
 dependencies.
@@ -127,12 +135,14 @@ Running the tool without a command opens a menu:
 |-- .github/workflows/go.yml   # Formatting, test, and vet checks
 |-- docs/
 |   |-- COMMANDS.md            # Complete command reference
+|   |-- INSTALL.md             # Prebuilt binary and checksum instructions
 |   `-- DEVELOPMENT.md         # Architecture and development workflow
 |-- internal/
 |   |-- attack/                # ATT&CK models, STIX, storage, and queries
 |   |-- cli/                   # Commands, session state, and line-oriented UI
 |   |-- detailtext/            # Shared content for terminal detail views
 |   `-- tui/                   # Full-screen Bubble Tea interface
+|-- scripts/package-release.sh # Local builds and checksums for release assets
 |-- main.go                    # Thin executable entry point
 `-- version.go                 # Build-overridable release version
 ```
@@ -147,6 +157,7 @@ Generated files are intentionally excluded from Git:
 - `data/`: downloaded STIX bundles, normalized caches, and update metadata.
 - `reports/`: default location for generated CSV and Markdown reports.
 - `.gocache/`: optional repository-local Go build cache.
+- `dist/`: local release archives and checksums.
 
 Do not commit downloaded ATT&CK datasets, generated reports, secrets, or local-only
 coordination files.

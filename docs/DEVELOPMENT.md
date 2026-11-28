@@ -98,6 +98,30 @@ git diff --cached
 Review staged changes as well as unstaged changes. Push the feature branch when it
 is ready for a pull request, then review and merge that pull request.
 
+## Package Release Assets
+
+From the repository root, use the Go version in `go.mod` and run the packaging
+script with the version you want embedded in the binaries. For a local preview:
+
+```sh
+sh scripts/package-release.sh v1.1 dist/preview-v1.1
+```
+
+The script cross-builds with CGO disabled for macOS and Linux on ARM64 and x86-64.
+Each `.tar.gz` contains only the executable. It writes `SHA256SUMS` next to the
+archives. By default the destination is `dist/<version>`; the output directory
+must not already exist. Generated files under `dist/` stay out of Git.
+
+Verify all four checksums from the output directory with `shasum -a 256 -c SHA256SUMS`
+or `sha256sum -c SHA256SUMS`. Inspect the extracted executables with `file` or
+`go version -m` and run `help` on the binary for your own OS and architecture.
+Cross-building does not replace runtime tests on other platforms.
+
+For a public release, rebuild from the clean, tagged commit using the exact tag
+as the version. Attach the four archives and `SHA256SUMS` to that release.
+The script does not tag, push, or publish anything. Do not upload preview bundles
+to an existing release.
+
 ## Package Layout
 
 ```text
