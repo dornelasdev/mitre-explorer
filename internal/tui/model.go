@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"mitre-explorer/internal/attack"
+	"mitre-explorer/internal/detailtext"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -57,6 +58,9 @@ type model struct {
 }
 
 func newModel(options Options) model {
+	if options.Invocation == "" {
+		options.Invocation = detailtext.SourceInvocation
+	}
 	return model{options: options, search: newSearchState(options.Plain), loading: true}
 }
 

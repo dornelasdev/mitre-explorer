@@ -123,7 +123,8 @@ interactive behavior, and exit code.
 Running the tool without a command opens a menu:
 
 - **Guided Explorer** navigates tactics and ATT&CK objects step by step.
-- **Manual Command Mode** accepts the same commands without the `go run .` prefix.
+- **Manual Command Mode** accepts commands directly, without the executable or
+  `go run .` prefix.
 - Matrix and plain-output selections persist within one interactive session.
 - Quoted multiword values such as `"Process Creation"` are supported.
 - Use `q` to quit and `back` or `b` where shown to return to a previous screen.

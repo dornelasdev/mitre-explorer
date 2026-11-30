@@ -400,10 +400,11 @@ go run . update --matrix ics
 
 ## Interactive Sessions
 
-Running `go run .` opens guided and manual modes. Manual commands omit the
-`go run .` prefix, accept quoted values and backslash escapes, and use one shared
-input stream across menus and pagination. They do not perform shell expansion or
-execute nested shell commands.
+Running the explorer without a command opens guided and manual modes. In manual
+mode, type commands such as `status` without the executable or `go run .` prefix.
+Manual input accepts quoted values and backslash escapes, shares one input stream
+across menus and pagination, and does not perform shell expansion or execute nested
+shell commands.
 
 A failed manual command prints its diagnostic and returns to the `manual>` prompt.
 Matrix and `--plain` selections persist until the process exits.

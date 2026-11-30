@@ -49,8 +49,12 @@ func (app *App) handleHelp(args []string) error {
 	return nil
 }
 
+func (app *App) printCommandHint(prefix, command string) {
+	fmt.Fprintf(app.out, "%s%s %s\n", prefix, app.invocation, command)
+}
+
 func (app *App) printGlobalHelp() {
-	fmt.Fprintln(app.out, "Usage: go run . <command> [arguments] [options]")
+	app.printCommandHint("Usage: ", "<command> [arguments] [options]")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Core commands:")
 	fmt.Fprintln(app.out, "  update      Download/update local cache")
@@ -70,7 +74,7 @@ func (app *App) printGlobalHelp() {
 	fmt.Fprintln(app.out, "  analytic     Show analytic details")
 	fmt.Fprintln(app.out, "  asset        Show asset details (ICS only)")
 	fmt.Fprintln(app.out)
-	fmt.Fprintln(app.out, "Use: go run . help <command>")
+	app.printCommandHint("Use: ", "help <command>")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Global options:")
 	fmt.Fprintln(app.out, "  --matrix <matrix>    Select ATT&CK matrix: enterprise, mobile, or ics")
@@ -80,7 +84,7 @@ func (app *App) printGlobalHelp() {
 }
 
 func (app *App) printUpdateHelp() {
-	fmt.Fprintln(app.out, "Usage: go run . update [-f|--force|--rebuild] [--matrix enterprise|mobile|ics] [--plain]")
+	app.printCommandHint("Usage: ", "update [-f|--force|--rebuild] [--matrix enterprise|mobile|ics] [--plain]")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Downloads and normalizes the ATT&CK dataset into the local cache.")
 	fmt.Fprintln(app.out)
@@ -93,7 +97,7 @@ func (app *App) printUpdateHelp() {
 }
 
 func (app *App) printSearchHelp() {
-	fmt.Fprintln(app.out, "Usage: go run . search <term> [options]")
+	app.printCommandHint("Usage: ", "search <term> [options]")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Searches techniques by default. Use --target to search other entities.")
 	fmt.Fprintln(app.out)
@@ -113,8 +117,8 @@ func (app *App) printSearchHelp() {
 
 func (app *App) printShowHelp() {
 	fmt.Fprintln(app.out, "Usage:")
-	fmt.Fprintln(app.out, "  go run . show <technique_id> [mapping flags]")
-	fmt.Fprintln(app.out, "  go run . show detection <technique_id>")
+	app.printCommandHint("  ", "show <technique_id> [mapping flags]")
+	app.printCommandHint("  ", "show detection <technique_id>")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Shows technique details or detection notes for a technique.")
 	fmt.Fprintln(app.out, "Mapping flags: --groups, --software, --campaigns, --mitigations, --detections, --procedures, --all")
@@ -122,12 +126,12 @@ func (app *App) printShowHelp() {
 	fmt.Fprintln(app.out, "Mappings use direct relationships to the exact technique or sub-technique.")
 	fmt.Fprintln(app.out, "--procedures shows example descriptions and supplied citations; --all includes them.")
 	fmt.Fprintln(app.out, "On ICS, --assets shows directly mapped assets; --all includes them.")
-	fmt.Fprintln(app.out, "For caches created before procedure support: update --rebuild --matrix <matrix>")
+	app.printCommandHint("For caches created before procedure support: ", "update --rebuild --matrix <matrix>")
 	fmt.Fprintln(app.out, "Global options: --matrix <matrix>, --plain")
 }
 
 func (app *App) printListHelp() {
-	fmt.Fprintln(app.out, "Usage: go run . list <target>")
+	app.printCommandHint("Usage: ", "list <target>")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Targets:")
 	fmt.Fprintln(app.out, "  techniques (aliases: tech, techs)")
@@ -145,18 +149,18 @@ func (app *App) printListHelp() {
 	fmt.Fprintln(app.out, "Lists supported targets with pagination.")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Technique filters:")
-	fmt.Fprintln(app.out, "  go run . list techniques --tactic <tactic_name>")
-	fmt.Fprintln(app.out, "  go run . list techniques --platform <platform_name>")
-	fmt.Fprintln(app.out, "  go run . list techniques --data-component <data_component_name>")
+	app.printCommandHint("  ", "list techniques --tactic <tactic_name>")
+	app.printCommandHint("  ", "list techniques --platform <platform_name>")
+	app.printCommandHint("  ", "list techniques --data-component <data_component_name>")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Asset filters (ICS only):")
-	fmt.Fprintln(app.out, "  go run . list assets --matrix ics [--sector <name>] [--platform <name>]")
+	app.printCommandHint("  ", "list assets --matrix ics [--sector <name>] [--platform <name>]")
 	fmt.Fprintln(app.out, "  Sector and platform can be combined. Use exact names (case-insensitive).")
 	fmt.Fprintln(app.out, "Global options: --matrix <matrix>, --plain")
 }
 
 func (app *App) printEntityHelp(entity, idName string, supportsTechniques, supportsAnalytics, supportsComponents bool) {
-	fmt.Fprintf(app.out, "Usage: go run . %s <%s> [flags]\n", entity, idName)
+	fmt.Fprintf(app.out, "Usage: %s %s <%s> [flags]\n", app.invocation, entity, idName)
 	fmt.Fprintln(app.out)
 	fmt.Fprintf(app.out, "Shows %s details", entity)
 
@@ -188,16 +192,16 @@ func (app *App) printEntityHelp(entity, idName string, supportsTechniques, suppo
 	}
 	if entity == "analytic" {
 		fmt.Fprintln(app.out, "\nDetails include platforms, log sources, and mutable elements when present in the cache.")
-		fmt.Fprintln(app.out, "For older caches: update --rebuild --matrix <matrix>")
+		app.printCommandHint("For older caches: ", "update --rebuild --matrix <matrix>")
 	}
 	if entity == "asset" {
 		fmt.Fprintln(app.out, "\nRequires --matrix ics. Details include sectors, platforms, and related asset examples.")
-		fmt.Fprintln(app.out, "For older ICS caches: go run . update --rebuild --matrix ics")
+		app.printCommandHint("For older ICS caches: ", "update --rebuild --matrix ics")
 	}
 }
 
 func (app *App) printStatusHelp() {
-	fmt.Fprintln(app.out, "Usage: go run . status")
+	app.printCommandHint("Usage: ", "status")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Shows cache status, update metadata, parsed entity counts, and tactic validation.")
 	fmt.Fprintln(app.out, "A missing cache is reported as status information.")
@@ -205,7 +209,7 @@ func (app *App) printStatusHelp() {
 }
 
 func (app *App) printExportHelp() {
-	fmt.Fprintln(app.out, "Usage: go run . export <target> [--for <id_or_name>] [--format csv|md] --out <file>")
+	app.printCommandHint("Usage: ", "export <target> [--for <id_or_name>] [--format csv|md] --out <file>")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Exports cached data as CSV or Markdown. Markdown includes matrix metadata.")
 	fmt.Fprintln(app.out)
@@ -245,14 +249,14 @@ func (app *App) printExportHelp() {
 	fmt.Fprintln(app.out, "  --plain            Disable colored terminal messages")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Examples:")
-	fmt.Fprintln(app.out, "  go run . export summary --matrix enterprise --format md --out reports/enterprise-summary.md")
-	fmt.Fprintln(app.out, "  go run . export techniques --matrix mobile --format csv --out reports/mobile-techniques.csv")
-	fmt.Fprintln(app.out, "  go run . export group-techniques --for <group_id_or_name> --matrix enterprise --format md --out reports/group-techniques.md")
-	fmt.Fprintln(app.out, "  go run . export assets --matrix ics --out reports/ics-assets.csv")
+	app.printCommandHint("  ", "export summary --matrix enterprise --format md --out reports/enterprise-summary.md")
+	app.printCommandHint("  ", "export techniques --matrix mobile --format csv --out reports/mobile-techniques.csv")
+	app.printCommandHint("  ", "export group-techniques --for <group_id_or_name> --matrix enterprise --format md --out reports/group-techniques.md")
+	app.printCommandHint("  ", "export assets --matrix ics --out reports/ics-assets.csv")
 }
 
 func (app *App) printTUIHelp() {
-	fmt.Fprintln(app.out, "Usage: go run . tui")
+	app.printCommandHint("Usage: ", "tui")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Opens the full-screen terminal interface for ATT&CK object and relationship navigation.")
 	fmt.Fprintln(app.out)

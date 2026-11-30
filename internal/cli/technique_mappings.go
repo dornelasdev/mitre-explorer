@@ -104,7 +104,7 @@ func (app *App) printTechniqueEntities(cache attack.CacheData, techniqueID, targ
 func (app *App) printAssetMapping(cache attack.CacheData, techniqueID string) {
 	app.printSubsection("Targeted Assets")
 	if len(cache.Assets) == 0 {
-		fmt.Fprintln(app.out, detailtext.AssetCacheHint)
+		fmt.Fprintln(app.out, detailtext.AssetCacheHint(app.invocation))
 		return
 	}
 	assets := attack.AssetsTargetedByTechnique(cache, techniqueID)

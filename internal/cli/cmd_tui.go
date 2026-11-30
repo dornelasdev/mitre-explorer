@@ -16,8 +16,9 @@ func (app *App) handleTUI(args []string) error {
 			matrixTUIOption(mobileMatrix),
 			matrixTUIOption(icsMatrix),
 		},
-		Version: app.version,
-		Plain:   !app.useColor,
+		Version:    app.version,
+		Plain:      !app.useColor,
+		Invocation: app.invocation,
 	})
 }
 

@@ -55,7 +55,7 @@ func (app *App) handleAsset(args []string) error {
 		return err
 	}
 	if len(cache.Assets) == 0 {
-		return errors.New(detailtext.AssetCacheHint)
+		return errors.New(detailtext.AssetCacheHint(app.invocation))
 	}
 	asset, found := attack.FindAsset(cache, args[1])
 	if !found {
@@ -110,7 +110,7 @@ func (app *App) printAssetTable(assets []attack.Asset) {
 
 func (app *App) runGuidedAssets(cache attack.CacheData) {
 	if len(cache.Assets) == 0 {
-		fmt.Fprintln(app.out, detailtext.AssetCacheHint)
+		fmt.Fprintln(app.out, detailtext.AssetCacheHint(app.invocation))
 		return
 	}
 	assets := sortedAssets(cache.Assets)

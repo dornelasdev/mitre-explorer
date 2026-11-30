@@ -51,5 +51,6 @@ Run subsequent commands from the same folder so the explorer can find its local
 ./mitre-explorer tui
 ```
 
-In the [command guide](COMMANDS.md) and built-in help, replace `go run .` with
+Built-in help and recovery messages use the command you used to launch the
+explorer. In the [command guide](COMMANDS.md), replace `go run .` with
 `./mitre-explorer` when using the binary.

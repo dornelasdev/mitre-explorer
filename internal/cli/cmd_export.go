@@ -313,7 +313,7 @@ func (app *App) exportRows(cache attack.CacheData, target string, opts ExportOpt
 		)
 		return headers, rows, nil
 	default:
-		return exportCoverageRows(cache, target, opts.For)
+		return app.exportCoverageRows(cache, target, opts.For)
 	}
 }
 

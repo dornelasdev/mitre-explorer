@@ -7,16 +7,19 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"mitre-explorer/internal/detailtext"
 )
 
 // App owns the state and streams for one sequential terminal session.
 type App struct {
-	reader   *bufio.Reader
-	out      io.Writer
-	errOut   io.Writer
-	matrix   MatrixConfig
-	useColor bool
-	version  string
+	reader     *bufio.Reader
+	out        io.Writer
+	errOut     io.Writer
+	matrix     MatrixConfig
+	useColor   bool
+	version    string
+	invocation string
 }
 
 // New creates an Enterprise session with its own input buffer and color settings.
@@ -38,17 +41,20 @@ func NewWithStreams(input io.Reader, output, diagnostics io.Writer) *App {
 	}
 	matrix, _ := matrixFor("enterprise")
 	return &App{
-		reader:   bufio.NewReader(input),
-		out:      output,
-		errOut:   diagnostics,
-		matrix:   matrix,
-		useColor: true,
+		reader:     bufio.NewReader(input),
+		out:        output,
+		errOut:     diagnostics,
+		matrix:     matrix,
+		useColor:   true,
+		invocation: detailtext.SourceInvocation,
 	}
 }
 
 // Run starts a fresh session on the process streams and returns its exit code.
-func Run(args []string, version string) int {
-	return NewWithStreams(os.Stdin, os.Stdout, os.Stderr).Run(args, version)
+func Run(args []string, version, invocation string) int {
+	app := NewWithStreams(os.Stdin, os.Stdout, os.Stderr)
+	app.invocation = invocation
+	return app.Run(args, version)
 }
 
 // Run returns 0 on success, 1 on command failure, or 2 on invalid usage.

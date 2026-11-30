@@ -18,6 +18,7 @@ type Options struct {
 	Matrices    []MatrixOption
 	Version     string
 	Plain       bool
+	Invocation  string
 }
 
 // Run starts the full-screen terminal interface.

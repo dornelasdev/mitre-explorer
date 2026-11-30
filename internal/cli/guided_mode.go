@@ -14,7 +14,7 @@ func (app *App) runGuidedExplorer() {
 	cache, err := attack.LoadCacheData(app.matrix.CachePath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			fmt.Fprintf(app.out, "%s\n", app.errText(fmt.Sprintf("Cache not found for matrix %q. Run: go run . update --matrix %s", app.activeMatrixName(), app.activeMatrixName())))
+			fmt.Fprintln(app.out, app.errText(fmt.Sprintf("Cache not found for matrix %q. Run: %s update --matrix %s", app.activeMatrixName(), app.invocation, app.activeMatrixName())))
 			return
 		}
 		fmt.Fprintf(app.out, "Error loading cache: %v\n", err)

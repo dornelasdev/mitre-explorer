@@ -84,7 +84,7 @@ func (app *App) handleSearch(args []string) error {
 		return err
 	}
 	if target == "assets" && len(cache.Assets) == 0 {
-		fmt.Fprintln(app.out, detailtext.AssetCacheHint)
+		fmt.Fprintln(app.out, detailtext.AssetCacheHint(app.invocation))
 		return nil
 	}
 	techniques := cache.Techniques
@@ -402,7 +402,7 @@ func (app *App) handleList(args []string) error {
 
 	case "assets":
 		if len(cache.Assets) == 0 {
-			fmt.Fprintln(app.out, detailtext.AssetCacheHint)
+			fmt.Fprintln(app.out, detailtext.AssetCacheHint(app.invocation))
 			return nil
 		}
 		results := attack.FilterAssets(cache.Assets, assetFilters)

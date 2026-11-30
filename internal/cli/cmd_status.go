@@ -21,7 +21,7 @@ func (app *App) handleStatus(args []string) error {
 	if cacheErr != nil {
 		if os.IsNotExist(cacheErr) {
 			fmt.Fprintln(app.out, app.errText("Cache: missing"))
-			fmt.Fprintf(app.out, "Run: go run . update --matrix %s\n", app.activeMatrixName())
+			fmt.Fprintf(app.out, "Run: %s update --matrix %s\n", app.invocation, app.activeMatrixName())
 			return nil
 		}
 		return fmt.Errorf("check cache file: %w", cacheErr)

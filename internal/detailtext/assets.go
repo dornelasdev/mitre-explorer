@@ -6,7 +6,9 @@ import (
 	"mitre-explorer/internal/attack"
 )
 
-const AssetCacheHint = "No assets in the ICS cache. To rebuild from the local dataset: go run . update --rebuild --matrix ics"
+func AssetCacheHint(invocation string) string {
+	return "No assets in the ICS cache. To rebuild from the local dataset: " + invocation + " update --rebuild --matrix ics"
+}
 
 func AssetSections(asset attack.Asset) []Section {
 	section := Section{Title: "Related Asset Examples"}

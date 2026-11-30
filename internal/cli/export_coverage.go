@@ -9,10 +9,10 @@ import (
 	"mitre-explorer/internal/detailtext"
 )
 
-func exportCoverageRows(cache attack.CacheData, target, input string) ([]string, [][]string, error) {
+func (app *App) exportCoverageRows(cache attack.CacheData, target, input string) ([]string, [][]string, error) {
 	switch target {
 	case "assets", "asset-techniques", "technique-assets":
-		return exportAssetRows(cache, target, input)
+		return app.exportAssetRows(cache, target, input)
 	case "technique-procedures":
 		technique, found := attack.FindTechniqueByID(cache.Techniques, strings.TrimSpace(input))
 		if !found {
@@ -25,9 +25,9 @@ func exportCoverageRows(cache attack.CacheData, target, input string) ([]string,
 	}
 }
 
-func exportAssetRows(cache attack.CacheData, target, input string) ([]string, [][]string, error) {
+func (app *App) exportAssetRows(cache attack.CacheData, target, input string) ([]string, [][]string, error) {
 	if len(cache.Assets) == 0 {
-		return nil, nil, errors.New(detailtext.AssetCacheHint)
+		return nil, nil, errors.New(detailtext.AssetCacheHint(app.invocation))
 	}
 	switch target {
 	case "assets":

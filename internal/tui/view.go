@@ -152,7 +152,7 @@ func (m model) rightPanel(width, height int) string {
 		lines := []string{
 			m.headingStyle().Render("CACHE UNAVAILABLE"),
 			"",
-			fmt.Sprintf("Run: go run . update --matrix %s", matrix),
+			fmt.Sprintf("Run: %s update --matrix %s", m.options.Invocation, matrix),
 		}
 		if len(m.pages) > 0 {
 			lines = append(lines, "", "Press Esc to return to the current matrix.")
@@ -212,7 +212,7 @@ func (m model) searchContent() string {
 	}
 	lines = append(lines, fmt.Sprintf("%d result(s)", len(m.search.results)))
 	if scope.target == "assets" && len(m.cache.Assets) == 0 {
-		lines = append(lines, detailtext.AssetCacheHint)
+		lines = append(lines, detailtext.AssetCacheHint(m.options.Invocation))
 	}
 	for index := 0; index < min(4, len(m.search.results)); index++ {
 		lines = append(lines, "  "+itemLabel(m.search.results[index]))
@@ -267,7 +267,7 @@ func (m model) helpContent() string {
 		"Search: Tab and Shift+Tab change scope.",
 	}
 	if m.options.Matrix == "ics" && len(m.cache.Assets) == 0 {
-		lines = append(lines, "", detailtext.AssetCacheHint)
+		lines = append(lines, "", detailtext.AssetCacheHint(m.options.Invocation))
 	}
 	if m.canFilterAssets(m.activePage()) {
 		lines = append(lines, "", "Assets: f opens filters; c clears them.",
@@ -293,7 +293,7 @@ func (m model) contextContent() string {
 	item, ok := selectedPageItem(*active)
 	if !ok {
 		if m.missingAssetList(active.title) {
-			return m.headingStyle().Render("NO CACHED ASSETS") + "\n\n" + detailtext.AssetCacheHint
+			return m.headingStyle().Render("NO CACHED ASSETS") + "\n\n" + detailtext.AssetCacheHint(m.options.Invocation)
 		}
 		if active.assetList && active.filters != (attack.AssetFilters{}) {
 			return m.headingStyle().Render("NO MATCHING ASSETS") + "\n\nPress f to change filters or c to clear them."

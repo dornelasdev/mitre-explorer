@@ -29,7 +29,7 @@ func (app *App) startInteractiveMode() {
 
 		case "2":
 			fmt.Fprintln(app.out, "Manual mode selected.")
-			fmt.Fprintln(app.out, "Type a command (without `go run .`), for example:")
+			fmt.Fprintln(app.out, "Type a command directly, without the program prefix, for example:")
 			fmt.Fprintln(app.out, "  search powershell --limit 5 --detailed")
 			fmt.Fprintln(app.out, "  show T1059")
 			fmt.Fprintln(app.out, "  list techniques --tactic execution --plain")

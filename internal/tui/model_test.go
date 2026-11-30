@@ -86,6 +86,25 @@ func TestMissingCacheShowsRecoveryCommand(t *testing.T) {
 	}
 }
 
+func TestBinaryRecoveryHintsSurviveMatrixChange(t *testing.T) {
+	options := testOptions(filepath.Join(t.TempDir(), "missing.json"))
+	options.Matrix = "ics"
+	options.Invocation = "./mitre-explorer"
+	m := newModel(options)
+	updated, _ := m.Update(m.Init()())
+	m = updated.(model)
+	if got := m.rightPanel(72, 15); !strings.Contains(got, "./mitre-explorer update --matrix ics") || strings.Contains(got, "go run .") {
+		t.Fatalf("binary cache recovery hint missing:\n%s", got)
+	}
+	m.activateMatrix(MatrixOption{Name: "ics", CachePath: options.CachePath}, testCache())
+	m.activePage().cursor = 8
+	m.selectCurrent()
+	want := "./mitre-explorer update --rebuild --matrix ics"
+	if got := m.contextContent(); !strings.Contains(got, want) || strings.Contains(got, "go run .") {
+		t.Fatalf("binary asset recovery hint missing:\n%s", got)
+	}
+}
+
 func TestTacticTechniqueDetailNavigation(t *testing.T) {
 	m := loadedTestModel()
 	m, _ = sendKey(m, tea.KeyPressMsg{Code: tea.KeyEnter})

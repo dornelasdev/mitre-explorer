@@ -57,7 +57,7 @@ func (app *App) handleUpdate(args []string) error {
 
 	if _, err := os.Stat(rawPath); err != nil {
 		if os.IsNotExist(err) {
-			return fmt.Errorf("raw dataset missing; run: go run . update -f --matrix %s", app.activeMatrixName())
+			return fmt.Errorf("raw dataset missing; run: %s update -f --matrix %s", app.invocation, app.activeMatrixName())
 		}
 		return fmt.Errorf("check raw dataset file: %w", err)
 	}
@@ -102,7 +102,7 @@ func (app *App) buildAndSaveCache() (attack.CacheData, error) {
 	cache, err := attack.BuildCacheDataFromSTIX(app.matrix.RawPath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return attack.CacheData{}, fmt.Errorf("raw dataset missing; run: go run . update --matrix %s", app.activeMatrixName())
+			return attack.CacheData{}, fmt.Errorf("raw dataset missing; run: %s update --matrix %s", app.invocation, app.activeMatrixName())
 		}
 		return attack.CacheData{}, fmt.Errorf("parse dataset: %w", err)
 	}

@@ -36,7 +36,7 @@ func (app *App) reportError(err error, args ...string) int {
 	fmt.Fprintln(app.errOut, message)
 	var usage *usageError
 	if errors.As(err, &usage) {
-		fmt.Fprintln(app.errOut, "Use: go run . help <command>")
+		fmt.Fprintf(app.errOut, "Use: %s help <command>\n", app.invocation)
 		return 2
 	}
 	return 1
@@ -60,7 +60,7 @@ func requireOperand(value, name string) error {
 func (app *App) loadCacheForCommand() (attack.CacheData, error) {
 	cache, err := attack.LoadCacheData(app.matrix.CachePath)
 	if err != nil {
-		return attack.CacheData{}, fmt.Errorf("load %s cache (run: go run . update --matrix %s): %w", app.activeMatrixName(), app.activeMatrixName(), err)
+		return attack.CacheData{}, fmt.Errorf("load %s cache (run: %s update --matrix %s): %w", app.activeMatrixName(), app.invocation, app.activeMatrixName(), err)
 	}
 	return cache, nil
 }
