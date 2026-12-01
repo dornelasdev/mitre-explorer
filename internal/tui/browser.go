@@ -242,6 +242,17 @@ func (m model) relationItems(source browseItem) []browseItem {
 		if m.options.Matrix == "ics" {
 			mappings = append(mappings, relation("Targeted Assets", entityItems(attack.AssetsTargetedByTechnique(m.cache, source.id), assetItem)))
 		}
+		hierarchy := attack.TechniqueHierarchyFor(m.cache, source.id)
+		if len(hierarchy.Parents) > 0 {
+			name := "Parent Technique"
+			if len(hierarchy.Parents) > 1 {
+				name = "Parent Techniques"
+			}
+			mappings = append(mappings, relation(name, techniqueItems(hierarchy.Parents)))
+		}
+		if len(hierarchy.Children) > 0 {
+			mappings = append(mappings, relation("Sub-techniques", techniqueItems(hierarchy.Children)))
+		}
 		return mappings
 	case itemGroup:
 		return []browseItem{

@@ -121,6 +121,9 @@ direct relationships, for example `show T1059 --mitigations --detections`.
 - `--procedures`: shows descriptions of recorded uses by groups, software, and
   campaigns, with citations supplied by ATT&CK when available.
 - `--assets`: shows directly mapped assets (ICS only).
+- `--hierarchy`: shows the technique's direct parent and sub-techniques, using
+  the hierarchy links already in the selected cache. For example,
+  `go run . show T1059 --hierarchy`.
 - `--all`: includes every mapping supported by the selected matrix.
 
 Flags can be combined. Mappings apply to the exact technique or sub-technique ID;
@@ -409,10 +412,12 @@ shell commands.
 A failed manual command prints its diagnostic and returns to the `manual>` prompt.
 Matrix and `--plain` selections persist until the process exits.
 
-In the guided explorer, select a technique to see its mapping menu, including
-procedure examples, or select a group, software item, or campaign to see its
-connections. Start with `go run . --matrix ics`, then choose **Guided Explorer**
-and **Explore Assets** to browse asset details and mapped techniques.
+In the guided explorer, select **View technique hierarchy** on a technique and
+enter a result number to open its details. Use `b` or `Enter` there to return to
+the previous technique. Technique mappings also include procedure examples.
+Select a group, software item, or campaign to browse its connections.
+Start with `go run . --matrix ics`, then choose **Guided Explorer** and
+**Explore Assets** to browse asset details and mapped techniques.
 
 ## Full-Screen TUI
 
@@ -426,8 +431,10 @@ The TUI loads the selected local cache and opens an Explore menu for tactics,
 groups, mitigations, software, campaigns, detection strategies, analytics, and
 data components. With ICS selected, the Explore menu and search scopes also
 include assets. Open an object's details and press `Enter` to follow its mappings.
-Techniques expose reverse mappings and procedure examples; in ICS you can move
-from an asset to a mapped technique and back to the technique's linked assets.
+Techniques expose reverse mappings and procedure examples. Where the cache has
+explicit hierarchy links, technique mappings also include **Parent Technique**
+or **Sub-techniques**. In ICS you can move from an asset to a mapped technique
+and back to the technique's linked assets.
 On the main **Assets** list, press `f` to open its filters. Use `Tab` to switch
 between sector and platform, Left/Right to choose a cached value (or **Any**),
 `Enter` to apply, and `Esc` to cancel. Active filters appear above the results.

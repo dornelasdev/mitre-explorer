@@ -54,7 +54,7 @@ func TestShowCompatibilityAndEmptyMappings(t *testing.T) {
 	}{
 		{"default", []string{"show", "T1000"}, []string{"ID: T1000", "Tactics:"}, []string{"mapped item(s)", "No groups mapped"}},
 		{"detection notes", []string{"show", "detection", "T1000"}, []string{"Detection Notes:"}, []string{"Tactics:", "mapped item(s)"}},
-		{"empty mappings", []string{"show", "T1000", "--all"}, []string{"No groups mapped", "No software mapped", "No campaigns mapped", "No mitigations mapped", "No detection strategies mapped"}, nil},
+		{"empty mappings", []string{"show", "T1000", "--all"}, []string{"No groups mapped", "No software mapped", "No campaigns mapped", "No mitigations mapped", "No detection strategies mapped", "No parent or sub-techniques found"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			app, output, diagnostics := fixtureApp(t, "")
@@ -80,6 +80,7 @@ func TestShowMappingValidationPrecedesCacheLoading(t *testing.T) {
 		{"show", "--groups", "T1000"}, {"show", "T1000", "--group"},
 		{"show", "T1000", "--all", "extra"}, {"show", "T1000", "--all=false"},
 		{"show", "detection", "T1000", "--groups"}, {"show", "detection", "--all"},
+		{"show", "detection", "T1000", "--hierarchy"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			app, _, diagnostics := fixtureApp(t, "")

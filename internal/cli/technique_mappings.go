@@ -14,7 +14,7 @@ type techniqueMappingKind struct {
 	title  string
 }
 
-var techniqueMappingKinds = []techniqueMappingKind{
+var commonTechniqueMappings = []techniqueMappingKind{
 	{"groups", "Groups"},
 	{"software", "Software"},
 	{"campaigns", "Campaigns"},
@@ -23,7 +23,9 @@ var techniqueMappingKinds = []techniqueMappingKind{
 	{"procedures", "Procedure Examples"},
 }
 
-var icsTechniqueMappings = append(slices.Clone(techniqueMappingKinds), techniqueMappingKind{"assets", "Targeted Assets"})
+var hierarchyMapping = techniqueMappingKind{"hierarchy", "Technique Hierarchy"}
+var techniqueMappingKinds = append(slices.Clone(commonTechniqueMappings), hierarchyMapping)
+var icsTechniqueMappings = append(slices.Clone(commonTechniqueMappings), techniqueMappingKind{"assets", "Targeted Assets"}, hierarchyMapping)
 
 func (app *App) techniqueMappings() []techniqueMappingKind {
 	if app.activeMatrixName() == "ics" {
@@ -98,6 +100,8 @@ func (app *App) printTechniqueEntities(cache attack.CacheData, techniqueID, targ
 		app.printProcedures(attack.ProcedureExamplesForTechnique(cache, techniqueID))
 	case "assets":
 		app.printAssetMapping(cache, techniqueID)
+	case "hierarchy":
+		app.printTechniqueHierarchy(attack.TechniqueHierarchyFor(cache, techniqueID))
 	}
 }
 

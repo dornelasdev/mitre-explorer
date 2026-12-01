@@ -39,7 +39,7 @@ func TestICSAssetNavigationAndSearch(t *testing.T) {
 	m.selectCurrent()
 	m.selectCurrent()
 	mappings := m.activePage()
-	if mappings.title != "MAPPINGS" || len(mappings.items) != 7 || mappings.items[6].name != "Targeted Assets" {
+	if mappings.title != "MAPPINGS" || len(mappings.items) != 8 || mappings.items[6].name != "Targeted Assets" || mappings.items[7].name != "Sub-techniques" {
 		t.Fatalf("reverse asset mapping missing: %+v", mappings)
 	}
 	mappings.cursor = 6
