@@ -49,7 +49,7 @@ func (app *App) runGuidedExplorer() {
 		switch choice {
 		case "1":
 			techniques := cache.Techniques
-			tactics := attack.CollectUniqueTactics(techniques, app.matrix.TacticOrder)
+			tactics := attack.BrowseTactics(cache, app.matrix.TacticOrder)
 			if len(tactics) == 0 {
 				app.printNoResults("tactics")
 				continue
@@ -58,7 +58,7 @@ func (app *App) runGuidedExplorer() {
 			for {
 				fmt.Fprintln(app.out, "Select a tactic (number), or 'q' to return:")
 				for i, t := range tactics {
-					fmt.Fprintf(app.out, "  [%d] %s\n", i+1, t)
+					fmt.Fprintf(app.out, "  [%d] %s\n", i+1, strings.TrimSpace(t.ID+" "+t.Name))
 				}
 				fmt.Fprint(app.out, "> ")
 
@@ -77,7 +77,10 @@ func (app *App) runGuidedExplorer() {
 				}
 
 				selectedTactic := tactics[tacticIndex-1]
-				results := attack.ListByTactic(techniques, selectedTactic)
+				results := attack.ListByTactic(techniques, selectedTactic.ShortName)
+				if selectedTactic.ID != "" {
+					app.printTacticDetails(selectedTactic, len(results))
+				}
 				if len(results) == 0 {
 					fmt.Fprintln(app.out, "No techniques found for this tactic.")
 					continue
@@ -85,7 +88,7 @@ func (app *App) runGuidedExplorer() {
 
 				for {
 					fmt.Fprintln(app.out, app.title("Techniques"))
-					fmt.Fprintf(app.out, "%s %q (%d)\n", app.ok("Tactic:"), selectedTactic, len(results))
+					fmt.Fprintf(app.out, "%s %q (%d)\n", app.ok("Tactic:"), selectedTactic.Name, len(results))
 					app.printTechniqueTable(results)
 					fmt.Fprintln(app.out, "  [b] Back to tactics")
 					fmt.Fprintln(app.out, "  [q] Return to guided menu")

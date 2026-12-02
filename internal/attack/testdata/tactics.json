@@ -1,0 +1,37 @@
+{
+  "type": "bundle",
+  "objects": [
+    {"type":"x-mitre-matrix","id":"x-mitre-matrix--deprecated","x_mitre_deprecated":true,"tactic_refs":["x-mitre-tactic--alpha","x-mitre-tactic--revoked"]},
+    {"type":"x-mitre-matrix","id":"x-mitre-matrix--active","tactic_refs":["x-mitre-tactic--zulu","x-mitre-tactic--missing","x-mitre-tactic--zulu","x-mitre-tactic--alpha"]},
+    {
+      "type":"x-mitre-tactic","id":"x-mitre-tactic--alpha","name":"Alpha Tactic",
+      "x_mitre_shortname":"alpha","description":"Example tactic with no mapped techniques.",
+      "external_references":[{"source_name":"mitre-attack","external_id":"TA9001"}]
+    },
+    {
+      "type":"x-mitre-tactic","id":"x-mitre-tactic--zulu","name":"Zulu Tactic",
+      "x_mitre_shortname":"example-phase","description":"Documentation for this example tactic.",
+      "external_references":[{"source_name":"mitre-attack","external_id":"TA9002"}]
+    },
+    {
+      "type":"x-mitre-tactic","id":"x-mitre-tactic--revoked","name":"Revoked Tactic",
+      "x_mitre_shortname":"revoked","revoked":true,
+      "external_references":[{"source_name":"mitre-attack","external_id":"TA9003"}]
+    },
+    {
+      "type":"x-mitre-tactic","id":"x-mitre-tactic--deprecated","name":"Deprecated Tactic",
+      "x_mitre_shortname":"deprecated","x_mitre_deprecated":true,
+      "external_references":[{"source_name":"mitre-attack","external_id":"TA9004"}]
+    },
+    {
+      "type":"attack-pattern","id":"attack-pattern--known","name":"Mapped Example",
+      "kill_chain_phases":[{"phase_name":"example-phase"}],
+      "external_references":[{"source_name":"mitre-attack","external_id":"T9000"}]
+    },
+    {
+      "type":"attack-pattern","id":"attack-pattern--unlisted","name":"Unlisted Example",
+      "kill_chain_phases":[{"phase_name":"unlisted-phase"}],
+      "external_references":[{"source_name":"mitre-attack","external_id":"T9001"}]
+    }
+  ]
+}

@@ -413,21 +413,7 @@ func (app *App) handleList(args []string) error {
 		app.printPaginatedTable("Assets", []string{"ID", "Name"}, assetRows(sortedAssets(results), false), []int{10, 60}, pageSize)
 
 	case "tactics":
-		tactics := attack.CollectUniqueTactics(cache.Techniques, app.matrix.TacticOrder)
-		rows := make([][]string, 0, len(tactics))
-		for _, tactic := range tactics {
-			rows = append(rows, []string{
-				tactic,
-			})
-		}
-
-		app.printPaginatedTable(
-			"Tactics",
-			[]string{"Tactic"},
-			rows,
-			[]int{72},
-			pageSize,
-		)
+		app.printTacticList(cache, pageSize)
 
 	case "platforms":
 		seen := make(map[string]bool)

@@ -70,7 +70,7 @@ func TestInitLoadsCacheAndExploreCategories(t *testing.T) {
 	if got.loading || got.loadErr != nil || len(got.tactics) != 2 || active == nil || len(active.items) != 8 {
 		t.Fatalf("cache did not initialize explorer: loading=%v err=%v tactics=%v page=%+v", got.loading, got.loadErr, got.tactics, active)
 	}
-	if got.tactics[0] != "Discovery" || active.items[0].name != "Tactics" || active.items[7].name != "Data Components" {
+	if got.tactics[0].Name != "Discovery" || active.items[0].name != "Tactics" || active.items[7].name != "Data Components" {
 		t.Fatalf("unexpected explorer order: tactics=%v categories=%v", got.tactics, active.items)
 	}
 }
@@ -345,7 +345,7 @@ func TestMatrixPickerLoadsSelectedCache(t *testing.T) {
 	if m.loading || m.loadErr != nil || m.options.Matrix != "mobile" || m.options.CachePath != mobilePath {
 		t.Fatalf("mobile matrix did not activate: matrix=%s err=%v", m.options.Matrix, m.loadErr)
 	}
-	if len(m.tactics) != 1 || m.tactics[0] != "Collection" || m.activePage().title != "EXPLORE" {
+	if len(m.tactics) != 1 || m.tactics[0].Name != "Collection" || m.activePage().title != "EXPLORE" {
 		t.Fatalf("mobile explorer was not rebuilt: tactics=%v page=%+v", m.tactics, m.activePage())
 	}
 }

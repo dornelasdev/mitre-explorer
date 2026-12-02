@@ -22,6 +22,8 @@ type stixObject struct {
 	XMitreDeprecated          bool     `json:"x_mitre_deprecated"`
 	XMitreDataComponents      []string `json:"x_mitre_data_components"`
 	XMitreAnalyticRefs        []string `json:"x_mitre_analytic_refs"`
+	XMitreShortName           string   `json:"x_mitre_shortname"`
+	TacticRefs                []string `json:"tactic_refs"`
 	XMitreLogSourceReferences []struct {
 		XMitreDataComponentRef string `json:"x_mitre_data_component_ref"`
 		Name                   string `json:"name"`
@@ -56,6 +58,8 @@ func BuildCacheDataFromSTIX(path string) (CacheData, error) {
 
 	stixToExternal := make(map[string]string, len(bundle.Objects))
 	stixToType := make(map[string]string, len(bundle.Objects))
+	tacticsByRef := make(map[string]Tactic)
+	var tacticRefs []string
 
 	for _, obj := range bundle.Objects {
 		extID := extractExternalID(obj.ExternalReferences)
@@ -68,6 +72,12 @@ func BuildCacheDataFromSTIX(path string) (CacheData, error) {
 		}
 
 		switch obj.Type {
+		case "x-mitre-matrix":
+			tacticRefs = append(tacticRefs, obj.TacticRefs...)
+		case "x-mitre-tactic":
+			if obj.ID != "" && hasIDPrefix(extID, "TA") && strings.TrimSpace(obj.Name) != "" && strings.TrimSpace(obj.XMitreShortName) != "" {
+				tacticsByRef[obj.ID] = Tactic{ID: extID, Name: obj.Name, ShortName: obj.XMitreShortName, Description: obj.Description}
+			}
 		case "attack-pattern":
 			stixToType[obj.ID] = "technique"
 		case "intrusion-set":
@@ -493,6 +503,7 @@ func BuildCacheDataFromSTIX(path string) (CacheData, error) {
 	}
 
 	return CacheData{
+		Tactics:             orderSTIXTactics(tacticsByRef, tacticRefs),
 		Techniques:          techniques,
 		Groups:              groups,
 		Mitigations:         mitigations,

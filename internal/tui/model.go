@@ -42,7 +42,7 @@ type cacheLoadFailedMsg struct {
 type model struct {
 	options       Options
 	cache         attack.CacheData
-	tactics       []string
+	tactics       []attack.Tactic
 	pages         []page
 	search        searchState
 	matrixPicker  matrixPickerState
@@ -177,7 +177,7 @@ func (m *model) activateMatrix(matrix MatrixOption, cache attack.CacheData) {
 	m.options.CachePath = matrix.CachePath
 	m.options.TacticOrder = append([]string(nil), matrix.TacticOrder...)
 	m.cache = cache
-	m.tactics = attack.CollectUniqueTactics(cache.Techniques, matrix.TacticOrder)
+	m.tactics = attack.BrowseTactics(cache, matrix.TacticOrder)
 	m.pages = []page{m.explorePage()}
 	m.assetPicker = assetFilterPicker{}
 	m.loading = false
@@ -221,19 +221,27 @@ func (m *model) selectCurrent() {
 		if item.id == "assets" {
 			m.activePage().assetList = true
 		}
-	case itemTactic:
-		m.pushList("TECHNIQUES: "+strings.ToUpper(item.name), techniqueItems(attack.ListByTactic(m.cache.Techniques, item.id)))
 	case itemRelation:
 		m.pushRelation(item)
+	case itemTactic:
+		if item.id == "" {
+			m.pushList("TECHNIQUES: "+strings.ToUpper(item.name), techniqueItems(attack.ListByTactic(m.cache.Techniques, item.tacticKey)))
+		} else {
+			m.pushDetail(item)
+		}
 	default:
-		item.issues = m.itemReferenceIssues(item)
-		m.pages = append(m.pages, page{
-			kind:      pageDetail,
-			title:     "DETAILS",
-			detail:    item,
-			relations: m.relationItems(item),
-		})
+		m.pushDetail(item)
 	}
+}
+
+func (m *model) pushDetail(item browseItem) {
+	item.issues = m.itemReferenceIssues(item)
+	m.pages = append(m.pages, page{
+		kind:      pageDetail,
+		title:     "DETAILS",
+		detail:    item,
+		relations: m.relationItems(item),
+	})
 }
 
 func (m *model) openRelations(relations []browseItem) {

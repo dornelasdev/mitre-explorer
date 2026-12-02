@@ -43,6 +43,8 @@ func (app *App) handleHelp(args []string) error {
 		app.printEntityHelp("analytic", "analytic_id_or_name", false, false, true)
 	case "asset":
 		app.printEntityHelp("asset", "asset_id_or_name", true, false, false)
+	case "tactic":
+		app.printEntityHelp("tactic", "tactic_id_or_name", true, false, false)
 	default:
 		return invalidUsage("unknown help target: %s", args[1])
 	}
@@ -73,6 +75,7 @@ func (app *App) printGlobalHelp() {
 	fmt.Fprintln(app.out, "  detection    Show detection details")
 	fmt.Fprintln(app.out, "  analytic     Show analytic details")
 	fmt.Fprintln(app.out, "  asset        Show asset details (ICS only)")
+	fmt.Fprintln(app.out, "  tactic       Show tactic details")
 	fmt.Fprintln(app.out)
 	app.printCommandHint("Use: ", "help <command>")
 	fmt.Fprintln(app.out)
@@ -150,7 +153,7 @@ func (app *App) printListHelp() {
 	fmt.Fprintln(app.out, "Lists supported targets with pagination.")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Technique filters:")
-	app.printCommandHint("  ", "list techniques --tactic <tactic_name>")
+	app.printCommandHint("  ", "list techniques --tactic <tactic_id_or_name>")
 	app.printCommandHint("  ", "list techniques --platform <platform_name>")
 	app.printCommandHint("  ", "list techniques --data-component <data_component_name>")
 	fmt.Fprintln(app.out)
@@ -198,6 +201,10 @@ func (app *App) printEntityHelp(entity, idName string, supportsTechniques, suppo
 	if entity == "asset" {
 		fmt.Fprintln(app.out, "\nRequires --matrix ics. Details include sectors, platforms, and related asset examples.")
 		app.printCommandHint("For older ICS caches: ", "update --rebuild --matrix ics")
+	}
+	if entity == "tactic" {
+		fmt.Fprintln(app.out, "\nAccepts an ATT&CK tactic ID, display name, or short name.")
+		app.printCommandHint("For older caches: ", "update --rebuild --matrix <matrix>")
 	}
 }
 

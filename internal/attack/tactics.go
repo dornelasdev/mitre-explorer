@@ -1,6 +1,85 @@
 package attack
 
-import "sort"
+import (
+	"sort"
+	"strings"
+)
+
+func orderSTIXTactics(tactics map[string]Tactic, refs []string) []Tactic {
+	var ordered []Tactic
+	seen := make(map[string]bool)
+	add := func(tactic Tactic) {
+		key := strings.ToLower(tactic.ID)
+		if !seen[key] {
+			ordered = append(ordered, tactic)
+			seen[key] = true
+		}
+	}
+	for _, ref := range refs {
+		if tactic, ok := tactics[ref]; ok {
+			add(tactic)
+		}
+	}
+
+	var unlisted []Tactic
+	for _, tactic := range tactics {
+		unlisted = append(unlisted, tactic)
+	}
+	sort.Slice(unlisted, func(i, j int) bool {
+		a, b := unlisted[i], unlisted[j]
+		if a.Name != b.Name {
+			return a.Name < b.Name
+		}
+		if a.ID != b.ID {
+			return a.ID < b.ID
+		}
+		return a.ShortName < b.ShortName
+	})
+	for _, tactic := range unlisted {
+		add(tactic)
+	}
+	return ordered
+}
+
+// FindTactic matches an ID, display name, or STIX short name in the normalized cache.
+func FindTactic(cache CacheData, input string) (Tactic, bool) {
+	key := normalizeTactic(input)
+	if key != "" {
+		for _, tactic := range cache.Tactics {
+			if key == normalizeTactic(tactic.ID) || key == normalizeTactic(tactic.ShortName) || key == normalizeTactic(tactic.Name) {
+				return tactic, true
+			}
+		}
+	}
+	return Tactic{}, false
+}
+
+// BrowseTactics starts with bundle-ordered objects and keeps unmatched phases
+// browsable as name-only entries. Older caches use the supplied fallback order.
+func BrowseTactics(cache CacheData, fallbackOrder []string) []Tactic {
+	if len(cache.Tactics) > 0 {
+		fallbackOrder = nil
+	}
+	tactics := append([]Tactic(nil), cache.Tactics...)
+	for _, name := range CollectUniqueTactics(cache.Techniques, fallbackOrder) {
+		if _, found := FindTactic(cache, name); !found {
+			tactics = append(tactics, Tactic{Name: name, ShortName: name})
+		}
+	}
+	return tactics
+}
+
+// ValidateCachedTactics uses bundle metadata when present, or the legacy order.
+func ValidateCachedTactics(cache CacheData, fallbackOrder []string) (known, unknown []string) {
+	if len(cache.Tactics) == 0 {
+		return ValidateTactics(cache.Techniques, fallbackOrder)
+	}
+	keys := make([]string, 0, len(cache.Tactics)*2)
+	for _, tactic := range cache.Tactics {
+		keys = append(keys, tactic.ShortName, tactic.Name)
+	}
+	return ValidateTactics(cache.Techniques, keys)
+}
 
 // CollectUniqueTactics uses the supplied matrix order and display names, then
 // appends unknown tactics in normalized alphabetical order.

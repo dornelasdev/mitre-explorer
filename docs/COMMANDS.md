@@ -140,7 +140,8 @@ go run . list techniques
 Lists techniques from the selected matrix.
 
 Useful filters:
-- `--tactic <name>`: lists techniques by tactic.
+- `--tactic <id_or_name>`: lists techniques by tactic. IDs require a cache with
+  tactic metadata; names still work with older caches.
 - `--platform <name>`: lists techniques by platform.
 - `--data-component <name>`: lists techniques by data component.
 - `--matrix enterprise|mobile|ics`: lists techniques from a specific matrix cache.
@@ -152,6 +153,21 @@ The tool can show details for each entity and optionally expand mapped relations
 Group, software, and campaign connections follow direct relationships in the
 selected cache. Shared techniques do not imply that two objects are connected;
 in particular, campaign attribution is not inferred from shared software.
+
+### Tactics
+
+```bash
+go run . tactic TA0002 --techniques
+```
+
+Shows the tactic's ID, short name, description, and technique count. Use its ID,
+display name, or short name; add `-t` or `--techniques` to list its techniques.
+`-d` or `--detailed` expands the technique list and requires `-t` or
+`--techniques`.
+
+Tactic details require a cache built with tactic metadata. Older caches still
+support listing tactics and browsing their techniques. Use
+[`update --rebuild`](#cache-management) to add details from the local raw bundle.
 
 ### Groups
 
@@ -290,7 +306,9 @@ Available targets:
 - `analytics`: lists analytics.
 - `data-components`: lists data components.
 - `assets`: lists assets (ICS only).
-- `tactics`: lists tactics in matrix-specific order.
+- `tactics`: lists tactic IDs and names in the bundle's matrix order, while
+  keeping any unmatched technique phases browsable. Older caches list names
+  using the built-in fallback order.
 - `platforms`: lists platforms found in the selected matrix cache.
 
 `list techniques` accepts `--tactic`, `--platform`, and `--data-component`.
@@ -415,6 +433,7 @@ Matrix and `--plain` selections persist until the process exits.
 In the guided explorer, select **View technique hierarchy** on a technique and
 enter a result number to open its details. Use `b` or `Enter` there to return to
 the previous technique. Technique mappings also include procedure examples.
+Selecting a tactic shows its description above the technique list when available.
 Select a group, software item, or campaign to browse its connections.
 Start with `go run . --matrix ics`, then choose **Guided Explorer** and
 **Explore Assets** to browse asset details and mapped techniques.
@@ -431,6 +450,8 @@ The TUI loads the selected local cache and opens an Explore menu for tactics,
 groups, mitigations, software, campaigns, detection strategies, analytics, and
 data components. With ICS selected, the Explore menu and search scopes also
 include assets. Open an object's details and press `Enter` to follow its mappings.
+When tactic metadata is available, **Tactics** opens a details page before the
+technique list; name-only entries still open the technique list directly.
 Techniques expose reverse mappings and procedure examples. Where the cache has
 explicit hierarchy links, technique mappings also include **Parent Technique**
 or **Sub-techniques**. In ICS you can move from an asset to a mapped technique

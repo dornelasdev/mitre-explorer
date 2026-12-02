@@ -36,6 +36,7 @@ type browseItem struct {
 	id          string
 	name        string
 	description string
+	tacticKey   string
 	fields      []detailField
 	sections    []detailtext.Section
 	count       int
@@ -71,8 +72,10 @@ func (m model) itemsForCategory(category string) []browseItem {
 	case "tactics":
 		for _, tactic := range m.tactics {
 			items = append(items, browseItem{
-				kind: itemTactic, id: tactic, name: tactic,
-				count: len(attack.ListByTactic(m.cache.Techniques, tactic)),
+				kind: itemTactic, id: tactic.ID, name: tactic.Name,
+				tacticKey: tactic.ShortName, description: tactic.Description,
+				count:  len(attack.ListByTactic(m.cache.Techniques, tactic.ShortName)),
+				fields: []detailField{{"Short name", tactic.ShortName}},
 			})
 		}
 	case "groups":
@@ -230,6 +233,8 @@ func (m model) relationItems(source browseItem) []browseItem {
 	}
 
 	switch source.kind {
+	case itemTactic:
+		return []browseItem{relation("Techniques", techniqueItems(attack.ListByTactic(m.cache.Techniques, source.tacticKey)))}
 	case itemTechnique:
 		mappings := []browseItem{
 			relation("Groups", entityItems(attack.GroupsUsingTechnique(m.cache, source.id), groupItem)),

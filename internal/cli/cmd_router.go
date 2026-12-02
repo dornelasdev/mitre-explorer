@@ -77,6 +77,8 @@ func (app *App) dispatchCommand(args []string) error {
 		return app.handleAnalytic(args)
 	case "asset":
 		return app.handleAsset(args)
+	case "tactic":
+		return app.handleTactic(args)
 	default:
 		return invalidUsage("unknown command: %s", args[0])
 	}

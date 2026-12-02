@@ -1,6 +1,14 @@
 // Package attack provides ATT&CK models, dataset normalization, and local storage.
 package attack
 
+// Tactic is an ATT&CK tactic; its short name links it to techniques' phase names.
+type Tactic struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	ShortName   string `json:"short_name"`
+	Description string `json:"description,omitempty"`
+}
+
 type Technique struct {
 	ID             string   `json:"id"`
 	Name           string   `json:"name"`
@@ -118,6 +126,7 @@ type MutableElement struct {
 }
 
 type CacheData struct {
+	Tactics             []Tactic            `json:"tactics,omitempty"`
 	Techniques          []Technique         `json:"techniques"`
 	Groups              []Group             `json:"groups"`
 	Mitigations         []Mitigation        `json:"mitigations"`

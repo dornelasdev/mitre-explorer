@@ -417,10 +417,14 @@ func (m model) displayListPage() *page {
 func itemLabel(item browseItem) string {
 	switch item.kind {
 	case itemCategory, itemTactic, itemRelation:
-		if len(item.issues) > 0 {
-			return fmt.Sprintf("%s (%d resolved; incomplete)", item.name, item.count)
+		name := item.name
+		if item.kind == itemTactic && item.id != "" {
+			name = item.id + "  " + name
 		}
-		return fmt.Sprintf("%s (%d)", item.name, item.count)
+		if len(item.issues) > 0 {
+			return fmt.Sprintf("%s (%d resolved; incomplete)", name, item.count)
+		}
+		return fmt.Sprintf("%s (%d)", name, item.count)
 	default:
 		return strings.TrimSpace(item.id + "  " + item.name)
 	}
@@ -428,6 +432,8 @@ func itemLabel(item browseItem) string {
 
 func itemKindTitle(kind itemKind) string {
 	switch kind {
+	case itemTactic:
+		return "TACTIC"
 	case itemTechnique:
 		return "TECHNIQUE"
 	case itemGroup:

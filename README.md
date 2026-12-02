@@ -19,6 +19,7 @@ by default.
 - Conditional dataset updates using ETag and Last-Modified metadata, plus offline
   cache rebuilds from an existing download.
 - Offline technique and entity searches after the selected cache is built.
+- Tactic details and matrix order from the ATT&CK bundle.
 - Direct technique mappings in both directions, with ATT&CK procedure examples
   and their supplied citations.
 - Connections between groups, software, and campaigns.
@@ -104,6 +105,7 @@ go run . list assets --matrix ics
 | `group`, `mitigation`, `software`, `campaign` | Show an object and optional mappings. |
 | `detection`, `analytic` | Display detection content and linked objects. |
 | `asset` | Show asset details and optional technique mappings (ICS only). |
+| `tactic` | Show tactic details and optionally list its techniques. |
 | `export` | Write cache or relationship data as CSV or Markdown. |
 | `tui` | Browse cached ATT&CK objects and relationships full-screen. |
 | `help` | Show global or command-specific help. |

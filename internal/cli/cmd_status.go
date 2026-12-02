@@ -78,7 +78,7 @@ func (app *App) handleStatus(args []string) error {
 }
 
 func (app *App) printMatrixTacticStatus(cache attack.CacheData) {
-	known, unknown := attack.ValidateTactics(cache.Techniques, app.matrix.TacticOrder)
+	known, unknown := attack.ValidateCachedTactics(cache, app.matrix.TacticOrder)
 
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, app.title("Matrix Tactics"))

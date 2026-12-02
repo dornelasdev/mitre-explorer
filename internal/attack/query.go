@@ -167,7 +167,11 @@ func FilterTechniques(cache CacheData, filters TechniqueFilters) []Technique {
 		results = TechniquesByDataComponent(cache, filters.DataComponent)
 	}
 	if filters.Tactic != "" {
-		results = ListByTactic(results, filters.Tactic)
+		tactic := filters.Tactic
+		if found, ok := FindTactic(cache, tactic); ok {
+			tactic = found.ShortName
+		}
+		results = ListByTactic(results, tactic)
 	}
 	if filters.Platform != "" {
 		results = ListByPlatform(results, filters.Platform)
