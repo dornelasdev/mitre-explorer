@@ -1,6 +1,10 @@
 package attack
 
-import "strings"
+import (
+	"encoding/json"
+	"strings"
+	"unicode"
+)
 
 type stixBundle struct {
 	Objects []stixObject `json:"objects"`
@@ -15,15 +19,16 @@ type stixObject struct {
 		PhaseName string `json:"phase_name"`
 	} `json:"kill_chain_phases"`
 
-	XMitrePlatforms           []string `json:"x_mitre_platforms"`
-	XMitreDataSources         []string `json:"x_mitre_data_sources"`
-	XMitreDetection           string   `json:"x_mitre_detection"`
-	XMitreAliases             []string `json:"x_mitre_aliases"`
-	XMitreDeprecated          bool     `json:"x_mitre_deprecated"`
-	XMitreDataComponents      []string `json:"x_mitre_data_components"`
-	XMitreAnalyticRefs        []string `json:"x_mitre_analytic_refs"`
-	XMitreShortName           string   `json:"x_mitre_shortname"`
-	TacticRefs                []string `json:"tactic_refs"`
+	XMitrePlatforms           []string        `json:"x_mitre_platforms"`
+	XMitreDataSources         []string        `json:"x_mitre_data_sources"`
+	XMitreDetection           string          `json:"x_mitre_detection"`
+	XMitreAliases             []string        `json:"x_mitre_aliases"`
+	XMitreDeprecated          bool            `json:"x_mitre_deprecated"`
+	XMitreDataComponents      []string        `json:"x_mitre_data_components"`
+	XMitreAnalyticRefs        []string        `json:"x_mitre_analytic_refs"`
+	XMitreShortName           string          `json:"x_mitre_shortname"`
+	TacticRefs                []string        `json:"tactic_refs"`
+	XMitreVersion             json.RawMessage `json:"x_mitre_version"`
 	XMitreLogSourceReferences []struct {
 		XMitreDataComponentRef string `json:"x_mitre_data_component_ref"`
 		Name                   string `json:"name"`
@@ -503,6 +508,7 @@ func BuildCacheDataFromSTIX(path string) (CacheData, error) {
 	}
 
 	return CacheData{
+		DatasetVersion:      collectionVersion(bundle.Objects),
 		Tactics:             orderSTIXTactics(tacticsByRef, tacticRefs),
 		Techniques:          techniques,
 		Groups:              groups,
@@ -515,6 +521,30 @@ func BuildCacheDataFromSTIX(path string) (CacheData, error) {
 		Analytics:           analytics,
 		Assets:              assets,
 	}, nil
+}
+
+// Only collection versions describe the bundle. If multiple active collections
+// disagree, the cache has no single dataset version to report.
+func collectionVersion(objects []stixObject) string {
+	var version string
+	for _, obj := range objects {
+		if obj.Type != "x-mitre-collection" || obj.Revoked || obj.XMitreDeprecated {
+			continue
+		}
+		var candidate string
+		if err := json.Unmarshal(obj.XMitreVersion, &candidate); err != nil {
+			continue
+		}
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "" || strings.ContainsFunc(candidate, unicode.IsControl) {
+			continue
+		}
+		if version != "" && version != candidate {
+			return ""
+		}
+		version = candidate
+	}
+	return version
 }
 
 func extractExternalID(refs []ExternalReference) string {

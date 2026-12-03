@@ -126,6 +126,7 @@ type MutableElement struct {
 }
 
 type CacheData struct {
+	DatasetVersion      string              `json:"dataset_version,omitempty"`
 	Tactics             []Tactic            `json:"tactics,omitempty"`
 	Techniques          []Technique         `json:"techniques"`
 	Groups              []Group             `json:"groups"`

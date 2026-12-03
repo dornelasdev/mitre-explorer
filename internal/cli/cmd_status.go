@@ -56,6 +56,7 @@ func (app *App) handleStatus(args []string) error {
 
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, app.title("Cache Contents"))
+	fmt.Fprintf(app.out, "%s %s\n", app.label(datasetVersionField+":"), displayDatasetVersion(cache.DatasetVersion))
 	fmt.Fprintf(app.out, "%s %d\n", app.label("Techniques:"), len(cache.Techniques))
 	fmt.Fprintf(app.out, "%s %d\n", app.label("Groups:"), len(cache.Groups))
 	fmt.Fprintf(app.out, "%s %d\n", app.label("Mitigations:"), len(cache.Mitigations))

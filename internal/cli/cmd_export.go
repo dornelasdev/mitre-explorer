@@ -12,13 +12,14 @@ import (
 )
 
 type ExportOptions struct {
-	Format      string
-	Out         string
-	For         string
-	Target      string
-	Matrix      string
-	GeneratedAt string
-	Meta        attack.UpdateMeta
+	Format         string
+	Out            string
+	For            string
+	Target         string
+	Matrix         string
+	DatasetVersion string
+	GeneratedAt    string
+	Meta           attack.UpdateMeta
 }
 
 func parseExportOptions(args []string) (ExportOptions, error) {
@@ -76,6 +77,7 @@ func (app *App) handleExport(args []string) error {
 		return err
 	}
 	opts.Target = target
+	opts.DatasetVersion = cache.DatasetVersion
 	opts.GeneratedAt = time.Now().Format("2006-01-02 15:04:05")
 	opts.Meta, err = app.loadUpdateMetaForCommand()
 	if err != nil {
@@ -100,6 +102,7 @@ func (app *App) exportRows(cache attack.CacheData, target string, opts ExportOpt
 	case "summary":
 		rows := [][]string{
 			{"Matrix", opts.Matrix},
+			{datasetVersionField, displayDatasetVersion(cache.DatasetVersion)},
 			{"Generated At", opts.GeneratedAt},
 			{"Cache File", app.matrix.CachePath},
 			{"Metadata File", app.matrix.MetaPath},
@@ -409,6 +412,7 @@ func (app *App) markdownReport(opts ExportOptions, headers []string, rows [][]st
 	b.WriteString("| --- | --- |\n")
 
 	writeMarkdownMetadataRow(&b, "Matrix", opts.Matrix)
+	writeMarkdownMetadataRow(&b, datasetVersionField, displayDatasetVersion(opts.DatasetVersion))
 	writeMarkdownMetadataRow(&b, "Target", opts.Target)
 	writeMarkdownMetadataRow(&b, "Generated At", opts.GeneratedAt)
 	writeMarkdownMetadataRow(&b, "Cache File", app.matrix.CachePath)

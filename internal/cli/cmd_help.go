@@ -211,7 +211,7 @@ func (app *App) printEntityHelp(entity, idName string, supportsTechniques, suppo
 func (app *App) printStatusHelp() {
 	app.printCommandHint("Usage: ", "status")
 	fmt.Fprintln(app.out)
-	fmt.Fprintln(app.out, "Shows cache status, update metadata, parsed entity counts, and tactic validation.")
+	fmt.Fprintln(app.out, "Shows the cached ATT&CK dataset version, update metadata, parsed entity counts, and tactic validation.")
 	fmt.Fprintln(app.out, "A missing cache is reported as status information.")
 	fmt.Fprintln(app.out, "Global options: --matrix <matrix>, --plain")
 }

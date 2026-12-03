@@ -59,8 +59,8 @@ Useful options:
   to update metadata. Cannot be combined with `--force`.
 - `--matrix enterprise|mobile|ics`: updates a specific matrix cache.
 
-If an older cache is missing procedure citations, enriched analytic fields, or
-ICS assets, rebuild the affected matrix from its existing dataset:
+If an older cache is missing the dataset version, procedure citations, enriched
+analytic fields, or ICS assets, rebuild the affected matrix from its existing dataset:
 
 ```bash
 go run . update --rebuild --matrix ics
@@ -72,10 +72,16 @@ If you do not have the raw dataset yet, run a normal update for that matrix firs
 go run . status
 ```
 
-Shows cache health, matrix name, update metadata, parsed entity counts, tactic
-validation, and unresolved detection references. These checks cover detection
+Shows cache health, matrix name, the cached ATT&CK dataset version, update
+metadata, parsed entity counts, tactic validation, and unresolved detection
+references. These checks cover detection
 strategy-to-analytic and analytic-to-data-component references. A missing cache is
 reported as status information rather than a command failure.
+
+The ATT&CK dataset version is taken from the bundle at cache build time. It is
+separate from the explorer version shown in the banner and from HTTP update
+metadata such as the ETag. Older caches or bundles without a version report
+`Unknown`.
 
 Useful options:
 - `--matrix enterprise|mobile|ics`: checks the status of a specific matrix cache.
@@ -321,9 +327,10 @@ Global options:
 
 ## Exports
 
-Exports create CSV or Markdown reports from the local cache. Markdown reports
-include matrix and dataset metadata. `--out` is required; `--format` defaults to
-`csv`.
+Exports create CSV or Markdown reports from the local cache. The ATT&CK dataset
+version is included in Markdown report metadata and `summary` exports. Other CSV
+exports keep their data-only columns. `--out` is required; `--format` defaults
+to `csv`.
 
 ```bash
 go run . export summary --format md --out reports/summary.md
