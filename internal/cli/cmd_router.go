@@ -51,6 +51,8 @@ func (app *App) dispatchCommand(args []string) error {
 		return app.handleUpdate(args)
 	case "status":
 		return app.handleStatus(args)
+	case "compare":
+		return app.handleCompare(args)
 	case "export":
 		return app.handleExport(args)
 	case "help":

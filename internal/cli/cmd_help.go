@@ -21,6 +21,8 @@ func (app *App) handleHelp(args []string) error {
 		app.printSearchHelp()
 	case "status":
 		app.printStatusHelp()
+	case "compare":
+		app.printCompareHelp()
 	case "export":
 		app.printExportHelp()
 	case "tui":
@@ -61,6 +63,7 @@ func (app *App) printGlobalHelp() {
 	fmt.Fprintln(app.out, "Core commands:")
 	fmt.Fprintln(app.out, "  update      Download/update local cache")
 	fmt.Fprintln(app.out, "  status      Show cache and dataset status")
+	fmt.Fprintln(app.out, "  compare     Compare two local ATT&CK snapshots")
 	fmt.Fprintln(app.out, "  search      Search techniques and cached entities")
 	fmt.Fprintln(app.out, "  show        Show technique details")
 	fmt.Fprintln(app.out, "  list        List targets with pagination")
@@ -97,6 +100,15 @@ func (app *App) printUpdateHelp() {
 	fmt.Fprintln(app.out, "                       Leaves update metadata unchanged; cannot be combined with -f")
 	fmt.Fprintln(app.out, "  --matrix <matrix>    Select ATT&CK matrix source: enterprise, mobile, or ics")
 	fmt.Fprintln(app.out, "  --plain              Disable colored output")
+}
+
+func (app *App) printCompareHelp() {
+	app.printCommandHint("Usage: ", "compare --from <old_bundle.json> --to <new_bundle.json> [--matrix enterprise|mobile|ics]")
+	fmt.Fprintln(app.out)
+	fmt.Fprintln(app.out, "Lists added, removed, and changed objects in two local raw STIX bundles.")
+	fmt.Fprintln(app.out, "Both bundles must match the selected matrix (Enterprise by default).")
+	fmt.Fprintln(app.out, "Does not use the network or read or write the working cache.")
+	fmt.Fprintln(app.out, "Relationship-only changes and STIX timestamps are not reported.")
 }
 
 func (app *App) printSearchHelp() {

@@ -1,0 +1,70 @@
+package cli
+
+import (
+	"fmt"
+
+	"mitre-explorer/internal/attack"
+)
+
+func (app *App) handleCompare(args []string) error {
+	var from, to string
+	for i := 1; i < len(args); i++ {
+		var path *string
+		switch args[i] {
+		case "--from":
+			path = &from
+		case "--to":
+			path = &to
+		default:
+			return invalidUsage("unknown compare option: %s", args[i])
+		}
+		if *path != "" {
+			return invalidUsage("%s can only be used once", args[i])
+		}
+		value, err := optionValue(args, i)
+		if err != nil {
+			return err
+		}
+		*path = value
+		i++
+	}
+	if from == "" || to == "" {
+		return invalidUsage("compare requires both --from and --to")
+	}
+
+	diff, err := attack.CompareSnapshots(from, to, app.activeMatrixName()+"-attack")
+	if err != nil {
+		return err
+	}
+
+	fmt.Fprintln(app.out, app.title("ATT&CK Snapshot Comparison"))
+	fmt.Fprintf(app.out, "Matrix: %s\n", app.activeMatrixName())
+	fmt.Fprintf(app.out, "From: %q (dataset version: %s)\n", from, displayDatasetVersion(diff.FromVersion))
+	fmt.Fprintf(app.out, "To:   %q (dataset version: %s)\n", to, displayDatasetVersion(diff.ToVersion))
+	fmt.Fprintf(app.out, "Added: %d | Removed: %d | Changed: %d\n", len(diff.Added), len(diff.Removed), len(diff.Changed))
+	for _, section := range []struct {
+		title   string
+		changes []attack.SnapshotChange
+	}{
+		{"Added", diff.Added},
+		{"Removed", diff.Removed},
+		{"Changed", diff.Changed},
+	} {
+		if len(section.changes) == 0 {
+			continue
+		}
+		fmt.Fprintln(app.out, "\n"+app.title(section.title))
+		for _, change := range section.changes {
+			fmt.Fprintf(app.out, "  [%s] %s", change.Kind, change.ID)
+			switch {
+			case section.title == "Removed":
+				fmt.Fprintf(app.out, " %q\n", change.BeforeName)
+			case section.title == "Changed" && change.BeforeName != change.AfterName:
+				fmt.Fprintf(app.out, " %q -> %q\n", change.BeforeName, change.AfterName)
+			default:
+				fmt.Fprintf(app.out, " %q\n", change.AfterName)
+			}
+		}
+	}
+	return nil
+}

@@ -86,6 +86,24 @@ metadata such as the ETag. Older caches or bundles without a version report
 Useful options:
 - `--matrix enterprise|mobile|ics`: checks the status of a specific matrix cache.
 
+### Compare Snapshots
+
+```bash
+go run . compare --from snapshots/old.json --to snapshots/new.json --matrix mobile
+```
+
+Compares two local raw ATT&CK STIX bundles, not normalized cache files. Both
+bundles must declare the selected matrix. Put the baseline in `--from` and the
+snapshot you want to check in `--to`; reversing them swaps added and removed.
+The command works offline without reading or changing the working cache.
+
+The report lists added, removed, and changed active objects by type and ID, and
+shows both dataset versions when available. Revoked or deprecated objects are
+excluded, so making a previously active object inactive appears as a removal.
+Only fields retained by the explorer's normalizer are compared. Related
+objects' detection notes, standalone relationship changes, STIX timestamps, and
+matrix ordering are not compared. A comparison with no changes still succeeds.
+
 ## Techniques
 
 Techniques are the main ATT&CK behaviors explored by the tool. You can search for

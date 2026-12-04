@@ -1,0 +1,194 @@
+package attack
+
+import (
+	"cmp"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+	"unicode"
+)
+
+// SnapshotDiff reports changes between the active objects in two STIX bundles.
+type SnapshotDiff struct {
+	FromVersion string
+	ToVersion   string
+	Added       []SnapshotChange
+	Removed     []SnapshotChange
+	Changed     []SnapshotChange
+}
+
+type SnapshotChange struct {
+	Kind       string
+	ID         string
+	BeforeName string
+	AfterName  string
+}
+
+type snapshotKey struct {
+	kind string
+	id   string
+}
+
+type snapshotObject struct {
+	id, name string
+	fields   any
+}
+
+// CompareSnapshots reads and compares two local bundles for the selected ATT&CK
+// domain (for example, "enterprise-attack"). It does not use or write the cache.
+func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
+	before, beforeVersion, err := readSnapshot(from, domain)
+	if err != nil {
+		return SnapshotDiff{}, fmt.Errorf("from snapshot %q: %w", from, err)
+	}
+	after, afterVersion, err := readSnapshot(to, domain)
+	if err != nil {
+		return SnapshotDiff{}, fmt.Errorf("to snapshot %q: %w", to, err)
+	}
+
+	diff := SnapshotDiff{FromVersion: beforeVersion, ToVersion: afterVersion}
+	for key, next := range after {
+		old, found := before[key]
+		switch {
+		case !found:
+			diff.Added = append(diff.Added, SnapshotChange{Kind: key.kind, ID: next.id, AfterName: next.name})
+		case !reflect.DeepEqual(old.fields, next.fields):
+			diff.Changed = append(diff.Changed, SnapshotChange{
+				Kind: key.kind, ID: next.id, BeforeName: old.name, AfterName: next.name,
+			})
+		}
+	}
+	for key, old := range before {
+		if _, found := after[key]; !found {
+			diff.Removed = append(diff.Removed, SnapshotChange{Kind: key.kind, ID: old.id, BeforeName: old.name})
+		}
+	}
+	for _, changes := range [][]SnapshotChange{diff.Added, diff.Removed, diff.Changed} {
+		slices.SortFunc(changes, func(a, b SnapshotChange) int {
+			return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.ID, b.ID))
+		})
+	}
+	return diff, nil
+}
+
+func readSnapshot(path, domain string) (map[snapshotKey]snapshotObject, string, error) {
+	var bundle stixBundle
+	if err := loadJSON(path, &bundle); err != nil {
+		return nil, "", err
+	}
+	if bundle.Type != "bundle" {
+		return nil, "", fmt.Errorf("expected a raw STIX bundle, not a normalized cache")
+	}
+
+	foundMatrix := false
+	for _, obj := range bundle.Objects {
+		if obj.Type != "x-mitre-matrix" || obj.Revoked || obj.XMitreDeprecated {
+			continue
+		}
+		if len(obj.XMitreDomains) != 1 || obj.XMitreDomains[0] == "" {
+			return nil, "", fmt.Errorf("active matrix must declare exactly one ATT&CK domain")
+		}
+		if obj.XMitreDomains[0] != domain {
+			return nil, "", fmt.Errorf("bundle declares matrix %q; expected %q", obj.XMitreDomains[0], domain)
+		}
+		foundMatrix = true
+	}
+	if !foundMatrix {
+		return nil, "", fmt.Errorf("bundle has no active ATT&CK matrix")
+	}
+
+	// Compare each object's own content, not detection notes copied from linked objects.
+	cache := normalizeSTIXBundle(bundle, false)
+	objects, err := snapshotObjects(cache)
+	return objects, cache.DatasetVersion, err
+}
+
+func snapshotObjects(cache CacheData) (map[snapshotKey]snapshotObject, error) {
+	objects := make(map[snapshotKey]snapshotObject)
+	var err error
+	add := func(kind, id, name string, fields any) {
+		if err != nil {
+			return
+		}
+		key := snapshotKey{kind: kind, id: strings.ToLower(strings.TrimSpace(id))}
+		switch {
+		case key.id == "" || strings.ContainsFunc(id, unicode.IsControl):
+			err = fmt.Errorf("invalid %s ID %q", kind, id)
+		case objects[key].id != "":
+			err = fmt.Errorf("duplicate %s ID %q", kind, id)
+		default:
+			objects[key] = snapshotObject{id: id, name: name, fields: fields}
+		}
+	}
+	for _, obj := range cache.Tactics {
+		add("tactic", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.Techniques {
+		obj.Tactics = snapshotStringSet(obj.Tactics)
+		obj.Platforms = snapshotStringSet(obj.Platforms)
+		obj.DataSources = snapshotStringSet(obj.DataSources)
+		obj.DataComponents = snapshotStringSet(obj.DataComponents)
+		add("technique", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.Groups {
+		obj.Aliases = snapshotStringSet(obj.Aliases)
+		add("group", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.Mitigations {
+		add("mitigation", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.Softwares {
+		obj.Aliases = snapshotStringSet(obj.Aliases)
+		add("software", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.Campaigns {
+		obj.Aliases = snapshotStringSet(obj.Aliases)
+		add("campaign", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.DataComponents {
+		add("data-component", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.DetectionStrategies {
+		obj.Analytics = snapshotStringSet(obj.Analytics)
+		add("detection", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.Analytics {
+		// Component IDs are resolved from log sources, whose original refs are compared.
+		obj.DataComponents = nil
+		obj.Platforms = snapshotStringSet(obj.Platforms)
+		obj.LogSources = snapshotSorted(obj.LogSources, func(a, b AnalyticLogSource) int {
+			return cmp.Or(cmp.Compare(a.DataComponentRef, b.DataComponentRef), cmp.Compare(a.Name, b.Name), cmp.Compare(a.Channel, b.Channel))
+		})
+		obj.MutableElements = snapshotSorted(obj.MutableElements, func(a, b MutableElement) int {
+			return cmp.Or(cmp.Compare(a.Field, b.Field), cmp.Compare(a.Description, b.Description))
+		})
+		add("analytic", obj.ID, obj.Name, obj)
+	}
+	for _, obj := range cache.Assets {
+		obj.Platforms = snapshotStringSet(obj.Platforms)
+		obj.Sectors = snapshotStringSet(obj.Sectors)
+		obj.RelatedAssets = slices.Clone(obj.RelatedAssets)
+		for i := range obj.RelatedAssets {
+			obj.RelatedAssets[i].Sectors = snapshotStringSet(obj.RelatedAssets[i].Sectors)
+		}
+		obj.RelatedAssets = snapshotSorted(obj.RelatedAssets, func(a, b RelatedAsset) int {
+			return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Description, b.Description), slices.Compare(a.Sectors, b.Sectors))
+		})
+		add("asset", obj.ID, obj.Name, obj)
+	}
+	return objects, err
+}
+
+func snapshotStringSet(values []string) []string {
+	return slices.Compact(snapshotSorted(values, cmp.Compare[string]))
+}
+
+func snapshotSorted[T any](values []T, compare func(T, T) int) []T {
+	if len(values) == 0 {
+		return nil
+	}
+	out := slices.Clone(values)
+	slices.SortFunc(out, compare)
+	return out
+}

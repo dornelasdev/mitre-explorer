@@ -7,6 +7,7 @@ import (
 )
 
 type stixBundle struct {
+	Type    string       `json:"type"`
 	Objects []stixObject `json:"objects"`
 }
 
@@ -27,6 +28,7 @@ type stixObject struct {
 	XMitreDataComponents      []string        `json:"x_mitre_data_components"`
 	XMitreAnalyticRefs        []string        `json:"x_mitre_analytic_refs"`
 	XMitreShortName           string          `json:"x_mitre_shortname"`
+	XMitreDomains             []string        `json:"x_mitre_domains"`
 	TacticRefs                []string        `json:"tactic_refs"`
 	XMitreVersion             json.RawMessage `json:"x_mitre_version"`
 	XMitreLogSourceReferences []struct {
@@ -60,7 +62,10 @@ func BuildCacheDataFromSTIX(path string) (CacheData, error) {
 	if err := loadJSON(path, &bundle); err != nil {
 		return CacheData{}, err
 	}
+	return normalizeSTIXBundle(bundle, true), nil
+}
 
+func normalizeSTIXBundle(bundle stixBundle, enrichDetectionNotes bool) CacheData {
 	stixToExternal := make(map[string]string, len(bundle.Objects))
 	stixToType := make(map[string]string, len(bundle.Objects))
 	tacticsByRef := make(map[string]Tactic)
@@ -460,13 +465,14 @@ func BuildCacheDataFromSTIX(path string) (CacheData, error) {
 			continue
 		}
 
-		for _, text := range dsDetectionText[dsRef] {
-			techDetectionText[techID] = appendUniqueText(techDetectionText[techID], text)
-		}
-
-		for _, analyticRef := range dsToAnalyticRefs[dsRef] {
-			for _, text := range analyticDetectionText[analyticRef] {
+		if enrichDetectionNotes {
+			for _, text := range dsDetectionText[dsRef] {
 				techDetectionText[techID] = appendUniqueText(techDetectionText[techID], text)
+			}
+			for _, analyticRef := range dsToAnalyticRefs[dsRef] {
+				for _, text := range analyticDetectionText[analyticRef] {
+					techDetectionText[techID] = appendUniqueText(techDetectionText[techID], text)
+				}
 			}
 		}
 
@@ -520,7 +526,7 @@ func BuildCacheDataFromSTIX(path string) (CacheData, error) {
 		DetectionStrategies: detectionStrategies,
 		Analytics:           analytics,
 		Assets:              assets,
-	}, nil
+	}
 }
 
 // Only collection versions describe the bundle. If multiple active collections
