@@ -9,13 +9,15 @@ import (
 	"unicode"
 )
 
-// SnapshotDiff reports changes between the active objects in two STIX bundles.
+// SnapshotDiff reports changes to active objects and their direct mappings.
 type SnapshotDiff struct {
-	FromVersion string
-	ToVersion   string
-	Added       []SnapshotChange
-	Removed     []SnapshotChange
-	Changed     []SnapshotChange
+	FromVersion     string
+	ToVersion       string
+	Added           []SnapshotChange
+	Removed         []SnapshotChange
+	Changed         []SnapshotChange
+	AddedMappings   []SnapshotMapping
+	RemovedMappings []SnapshotMapping
 }
 
 type SnapshotChange struct {
@@ -35,21 +37,32 @@ type snapshotObject struct {
 	fields   any
 }
 
+type snapshot struct {
+	version  string
+	objects  map[snapshotKey]snapshotObject
+	mappings map[snapshotMappingKey]struct{}
+}
+
 // CompareSnapshots reads and compares two local bundles for the selected ATT&CK
 // domain (for example, "enterprise-attack"). It does not use or write the cache.
 func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
-	before, beforeVersion, err := readSnapshot(from, domain)
+	before, err := readSnapshot(from, domain)
 	if err != nil {
 		return SnapshotDiff{}, fmt.Errorf("from snapshot %q: %w", from, err)
 	}
-	after, afterVersion, err := readSnapshot(to, domain)
+	after, err := readSnapshot(to, domain)
 	if err != nil {
 		return SnapshotDiff{}, fmt.Errorf("to snapshot %q: %w", to, err)
 	}
 
-	diff := SnapshotDiff{FromVersion: beforeVersion, ToVersion: afterVersion}
-	for key, next := range after {
-		old, found := before[key]
+	diff := SnapshotDiff{
+		FromVersion:     before.version,
+		ToVersion:       after.version,
+		AddedMappings:   snapshotMappingChanges(after, before),
+		RemovedMappings: snapshotMappingChanges(before, after),
+	}
+	for key, next := range after.objects {
+		old, found := before.objects[key]
 		switch {
 		case !found:
 			diff.Added = append(diff.Added, SnapshotChange{Kind: key.kind, ID: next.id, AfterName: next.name})
@@ -59,8 +72,8 @@ func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
 			})
 		}
 	}
-	for key, old := range before {
-		if _, found := after[key]; !found {
+	for key, old := range before.objects {
+		if _, found := after.objects[key]; !found {
 			diff.Removed = append(diff.Removed, SnapshotChange{Kind: key.kind, ID: old.id, BeforeName: old.name})
 		}
 	}
@@ -72,13 +85,13 @@ func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
 	return diff, nil
 }
 
-func readSnapshot(path, domain string) (map[snapshotKey]snapshotObject, string, error) {
+func readSnapshot(path, domain string) (snapshot, error) {
 	var bundle stixBundle
 	if err := loadJSON(path, &bundle); err != nil {
-		return nil, "", err
+		return snapshot{}, err
 	}
 	if bundle.Type != "bundle" {
-		return nil, "", fmt.Errorf("expected a raw STIX bundle, not a normalized cache")
+		return snapshot{}, fmt.Errorf("expected a raw STIX bundle, not a normalized cache")
 	}
 
 	foundMatrix := false
@@ -87,21 +100,32 @@ func readSnapshot(path, domain string) (map[snapshotKey]snapshotObject, string, 
 			continue
 		}
 		if len(obj.XMitreDomains) != 1 || obj.XMitreDomains[0] == "" {
-			return nil, "", fmt.Errorf("active matrix must declare exactly one ATT&CK domain")
+			return snapshot{}, fmt.Errorf("active matrix must declare exactly one ATT&CK domain")
 		}
 		if obj.XMitreDomains[0] != domain {
-			return nil, "", fmt.Errorf("bundle declares matrix %q; expected %q", obj.XMitreDomains[0], domain)
+			return snapshot{}, fmt.Errorf("bundle declares matrix %q; expected %q", obj.XMitreDomains[0], domain)
 		}
 		foundMatrix = true
 	}
 	if !foundMatrix {
-		return nil, "", fmt.Errorf("bundle has no active ATT&CK matrix")
+		return snapshot{}, fmt.Errorf("bundle has no active ATT&CK matrix")
 	}
 
 	// Compare each object's own content, not detection notes copied from linked objects.
 	cache := normalizeSTIXBundle(bundle, false)
 	objects, err := snapshotObjects(cache)
-	return objects, cache.DatasetVersion, err
+	if err != nil {
+		return snapshot{}, err
+	}
+	return snapshot{
+		version:  cache.DatasetVersion,
+		objects:  objects,
+		mappings: snapshotMappings(cache.Relationships, objects),
+	}, nil
+}
+
+func snapshotObjectKey(kind, id string) snapshotKey {
+	return snapshotKey{kind: kind, id: strings.ToLower(strings.TrimSpace(id))}
 }
 
 func snapshotObjects(cache CacheData) (map[snapshotKey]snapshotObject, error) {
@@ -111,7 +135,7 @@ func snapshotObjects(cache CacheData) (map[snapshotKey]snapshotObject, error) {
 		if err != nil {
 			return
 		}
-		key := snapshotKey{kind: kind, id: strings.ToLower(strings.TrimSpace(id))}
+		key := snapshotObjectKey(kind, id)
 		switch {
 		case key.id == "" || strings.ContainsFunc(id, unicode.IsControl):
 			err = fmt.Errorf("invalid %s ID %q", kind, id)

@@ -20,7 +20,8 @@ by default.
   cache rebuilds from an existing download.
 - Offline technique and entity searches after the selected cache is built.
 - Tactic details and matrix order from the ATT&CK bundle.
-- Offline comparison of two local ATT&CK snapshots for the same matrix.
+- Offline comparison of objects and direct mappings across local ATT&CK
+  snapshots of the same matrix.
 - Direct technique mappings in both directions, with ATT&CK procedure examples
   and their supplied citations.
 - Connections between groups, software, and campaigns.

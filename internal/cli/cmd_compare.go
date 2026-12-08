@@ -66,5 +66,22 @@ func (app *App) handleCompare(args []string) error {
 			}
 		}
 	}
+	app.printSnapshotMappings(diff)
 	return nil
+}
+
+func (app *App) printSnapshotMappings(diff attack.SnapshotDiff) {
+	fmt.Fprintln(app.out, "\n"+app.title("Mappings"))
+	fmt.Fprintf(app.out, "Added: %d | Removed: %d\n", len(diff.AddedMappings), len(diff.RemovedMappings))
+	for _, section := range []struct {
+		sign     string
+		mappings []attack.SnapshotMapping
+	}{
+		{"+", diff.AddedMappings},
+		{"-", diff.RemovedMappings},
+	} {
+		for _, m := range section.mappings {
+			fmt.Fprintf(app.out, "  %s [%s] %s --%s--> [%s] %s\n", section.sign, m.SourceKind, m.SourceID, m.Type, m.TargetKind, m.TargetID)
+		}
+	}
 }

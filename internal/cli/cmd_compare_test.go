@@ -42,6 +42,41 @@ func TestCompareCommandOffline(t *testing.T) {
 	}
 }
 
+func TestCompareCommandPrintsMappingsSeparately(t *testing.T) {
+	dir := t.TempDir()
+	from, to := filepath.Join(dir, "old.json"), filepath.Join(dir, "new.json")
+	const objects = `{"type":"bundle","objects":[
+		{"type":"x-mitre-matrix","x_mitre_domains":["enterprise-attack"]},
+		{"type":"intrusion-set","id":"intrusion-set--group","external_references":[{"source_name":"mitre-attack","external_id":"G1001"}]},
+		{"type":"attack-pattern","id":"attack-pattern--example","external_references":[{"source_name":"mitre-attack","external_id":"T1001"}]},
+		{"type":"course-of-action","id":"course-of-action--mitigation","external_references":[{"source_name":"mitre-attack","external_id":"M1001"}]},
+	`
+	for path, rel := range map[string]string{
+		from: `{"type":"relationship","id":"relationship--mitigates","relationship_type":"mitigates","source_ref":"course-of-action--mitigation","target_ref":"attack-pattern--example"}`,
+		to:   `{"type":"relationship","id":"relationship--uses","relationship_type":"uses","source_ref":"intrusion-set--group","target_ref":"attack-pattern--example"}`,
+	} {
+		if err := os.WriteFile(path, []byte(objects+rel+`]}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out, diagnostics bytes.Buffer
+	app := NewWithStreams(nil, &out, &diagnostics)
+	code := app.Run([]string{"compare", "--from", from, "--to", to, "--plain"}, "v1.2")
+	if code != 0 || diagnostics.Len() != 0 {
+		t.Fatalf("exit %d: %s", code, &diagnostics)
+	}
+	for _, want := range []string{
+		"Added: 0 | Removed: 0 | Changed: 0\n",
+		"\nMappings\nAdded: 1 | Removed: 1\n",
+		"  + [group] G1001 --uses--> [technique] T1001\n",
+		"  - [mitigation] M1001 --mitigates--> [technique] T1001\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, &out)
+		}
+	}
+}
+
 func TestCompareCommandErrorsAndHelp(t *testing.T) {
 	dir := t.TempDir()
 	cache := filepath.Join(dir, "cache.json")
