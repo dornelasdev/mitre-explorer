@@ -67,13 +67,37 @@ func TestCompareCommandPrintsMappingsSeparately(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Added: 0 | Removed: 0 | Changed: 0\n",
-		"\nMappings\nAdded: 1 | Removed: 1\n",
+		"\nMappings\nAdded: 1 | Removed: 1 | Changed: 0\n",
 		"  + [group] G1001 --uses--> [technique] T1001\n",
 		"  - [mitigation] M1001 --mitigates--> [technique] T1001\n",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, &out)
 		}
+	}
+}
+
+func TestCompareCommandLabelsChangedMappingFields(t *testing.T) {
+	var out, diagnostics bytes.Buffer
+	app := NewWithStreams(nil, &out, &diagnostics)
+	code := app.Run([]string{
+		"compare", "--from", "testdata/snapshot-mapping-before.json",
+		"--to", "testdata/snapshot-mapping-after.json", "--plain",
+	}, "v1.2")
+	if code != 0 || diagnostics.Len() != 0 {
+		t.Fatalf("exit %d: %s", code, &diagnostics)
+	}
+	for _, want := range []string{
+		"Added: 0 | Removed: 0 | Changed: 0\n",
+		"\nMappings\nAdded: 0 | Removed: 0 | Changed: 1\n",
+		"  ~ [group] G1001 --uses--> [technique] T1001 (description, citations)\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, &out)
+		}
+	}
+	if strings.Contains(out.String(), "Example procedure") || strings.Contains(out.String(), "example.invalid") {
+		t.Errorf("comparison should not print procedure or citation contents:\n%s", &out)
 	}
 }
 

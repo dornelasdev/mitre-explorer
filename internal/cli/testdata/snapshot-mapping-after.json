@@ -1,0 +1,17 @@
+{
+  "type": "bundle",
+  "objects": [
+    {"type": "x-mitre-matrix", "x_mitre_domains": ["enterprise-attack"]},
+    {"type": "intrusion-set", "id": "intrusion-set--example", "name": "Example group", "external_references": [{"source_name": "mitre-attack", "external_id": "G1001"}]},
+    {"type": "attack-pattern", "id": "attack-pattern--example", "name": "Example technique", "external_references": [{"source_name": "mitre-attack", "external_id": "T1001"}]},
+    {
+      "type": "relationship",
+      "id": "relationship--example",
+      "relationship_type": "uses",
+      "source_ref": "intrusion-set--example",
+      "target_ref": "attack-pattern--example",
+      "description": "Example procedure (revised).",
+      "external_references": [{"source_name": "Example report", "url": "https://example.invalid/revised"}]
+    }
+  ]
+}

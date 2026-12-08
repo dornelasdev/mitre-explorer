@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"mitre-explorer/internal/attack"
 )
@@ -72,7 +73,7 @@ func (app *App) handleCompare(args []string) error {
 
 func (app *App) printSnapshotMappings(diff attack.SnapshotDiff) {
 	fmt.Fprintln(app.out, "\n"+app.title("Mappings"))
-	fmt.Fprintf(app.out, "Added: %d | Removed: %d\n", len(diff.AddedMappings), len(diff.RemovedMappings))
+	fmt.Fprintf(app.out, "Added: %d | Removed: %d | Changed: %d\n", len(diff.AddedMappings), len(diff.RemovedMappings), len(diff.ChangedMappings))
 	for _, section := range []struct {
 		sign     string
 		mappings []attack.SnapshotMapping
@@ -81,7 +82,21 @@ func (app *App) printSnapshotMappings(diff attack.SnapshotDiff) {
 		{"-", diff.RemovedMappings},
 	} {
 		for _, m := range section.mappings {
-			fmt.Fprintf(app.out, "  %s [%s] %s --%s--> [%s] %s\n", section.sign, m.SourceKind, m.SourceID, m.Type, m.TargetKind, m.TargetID)
+			fmt.Fprintf(app.out, "  %s %s\n", section.sign, snapshotMappingLine(m))
 		}
 	}
+	for _, change := range diff.ChangedMappings {
+		var fields []string
+		if change.DescriptionChanged {
+			fields = append(fields, "description")
+		}
+		if change.CitationsChanged {
+			fields = append(fields, "citations")
+		}
+		fmt.Fprintf(app.out, "  ~ %s (%s)\n", snapshotMappingLine(change.SnapshotMapping), strings.Join(fields, ", "))
+	}
+}
+
+func snapshotMappingLine(m attack.SnapshotMapping) string {
+	return fmt.Sprintf("[%s] %s --%s--> [%s] %s", m.SourceKind, m.SourceID, m.Type, m.TargetKind, m.TargetID)
 }

@@ -46,9 +46,86 @@ func TestCompareSnapshotMappings(t *testing.T) {
 	if !slices.Equal(diff.AddedMappings, added) || !slices.Equal(diff.RemovedMappings, removed) {
 		t.Fatalf("unexpected mapping changes: added %#v, removed %#v", diff.AddedMappings, diff.RemovedMappings)
 	}
+	changed := []SnapshotMappingChange{{
+		SnapshotMapping:    SnapshotMapping{SourceKind: "group", SourceID: "G1001", Type: "uses", TargetKind: "technique", TargetID: "T1001"},
+		DescriptionChanged: true,
+		CitationsChanged:   true,
+	}}
+	if !slices.Equal(diff.ChangedMappings, changed) {
+		t.Fatalf("unexpected changed mappings: %#v", diff.ChangedMappings)
+	}
 	reversed, err := CompareSnapshots(after, before, "enterprise-attack")
-	if err != nil || !slices.Equal(reversed.AddedMappings, removed) || !slices.Equal(reversed.RemovedMappings, added) {
+	if err != nil || !slices.Equal(reversed.AddedMappings, removed) || !slices.Equal(reversed.RemovedMappings, added) ||
+		!slices.Equal(reversed.ChangedMappings, changed) {
 		t.Fatalf("reversed comparison should swap added and removed: %#v, %v", reversed, err)
+	}
+}
+
+func TestComparePersistentMappingFields(t *testing.T) {
+	matrix := stixObject{Type: "x-mitre-matrix", XMitreDomains: []string{"enterprise-attack"}}
+	technique := snapshotFixtureObject("attack-pattern", "attack-pattern--technique", "T1001", "Technique")
+	group := snapshotFixtureObject("intrusion-set", "intrusion-set--group", "G1001", "Group")
+	first := ExternalReference{SourceName: "Example", Description: "Report", URL: "https://example.invalid/first", ExternalID: "REF-1"}
+	second := ExternalReference{SourceName: "Second"}
+	use := snapshotFixtureRelationship("use", "uses", group, technique)
+	use.Description = "Example paragraph\n\nAnother paragraph"
+	use.ExternalReferences = []ExternalReference{first, second}
+	extra := use
+	extra.ID = "relationship--extra"
+	extra.Description = "Another example"
+	extra.ExternalReferences = nil
+	before := writeSnapshotFixture(t, matrix, technique, group, use, extra)
+
+	for _, tc := range []struct {
+		name        string
+		description string
+		references  []ExternalReference
+		duplicated  bool
+		wantText    bool
+		wantCites   bool
+	}{
+		{name: "unchanged", description: use.Description, references: use.ExternalReferences},
+		{name: "description only", description: "Revised description", references: use.ExternalReferences, wantText: true},
+		{
+			name: "citation only", description: use.Description, wantCites: true,
+			references: []ExternalReference{{SourceName: first.SourceName, Description: first.Description, URL: "https://example.invalid/revised", ExternalID: first.ExternalID}, second},
+		},
+		{name: "citation removed", description: use.Description, references: []ExternalReference{first}, wantCites: true},
+		{
+			name: "ordering, duplicates, and whitespace only", duplicated: true,
+			description: "  Example paragraph\r\n\r\nAnother paragraph\n",
+			references:  []ExternalReference{second, first, second, {SourceName: " Example ", Description: "Report\n", URL: first.URL, ExternalID: first.ExternalID}, {}},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			updated := use
+			updated.Description, updated.ExternalReferences = tc.description, tc.references
+			objects := []stixObject{extra, updated, matrix, group, technique}
+			if tc.duplicated {
+				duplicate := updated
+				duplicate.ID = "relationship--duplicate"
+				objects = append(objects, duplicate)
+			}
+			after := writeSnapshotFixture(t, objects...)
+			diff, err := CompareSnapshots(before, after, "enterprise-attack")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(diff.AddedMappings)+len(diff.RemovedMappings)+len(diff.Added)+len(diff.Removed)+len(diff.Changed) != 0 {
+				t.Fatalf("persistent link should not affect other counts: %#v", diff)
+			}
+			var want []SnapshotMappingChange
+			if tc.wantText || tc.wantCites {
+				want = []SnapshotMappingChange{{
+					SnapshotMapping:    SnapshotMapping{SourceKind: "group", SourceID: "G1001", Type: "uses", TargetKind: "technique", TargetID: "T1001"},
+					DescriptionChanged: tc.wantText,
+					CitationsChanged:   tc.wantCites,
+				}}
+			}
+			if !slices.Equal(diff.ChangedMappings, want) {
+				t.Fatalf("changed mappings = %#v; want %#v", diff.ChangedMappings, want)
+			}
+		})
 	}
 }
 
@@ -68,7 +145,7 @@ func TestCompareSnapshotMappingsWithInactiveEndpoint(t *testing.T) {
 	want := []SnapshotMapping{
 		{SourceKind: "technique", SourceID: "T1001", Type: "targets", TargetKind: "asset", TargetID: "A1001"},
 	}
-	if !slices.Equal(diff.RemovedMappings, want) || len(diff.AddedMappings) != 0 {
+	if !slices.Equal(diff.RemovedMappings, want) || len(diff.AddedMappings)+len(diff.ChangedMappings) != 0 {
 		t.Fatalf("expected the inactive asset's mapping to be removed: %#v", diff)
 	}
 }

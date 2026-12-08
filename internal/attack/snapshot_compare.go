@@ -18,6 +18,7 @@ type SnapshotDiff struct {
 	Changed         []SnapshotChange
 	AddedMappings   []SnapshotMapping
 	RemovedMappings []SnapshotMapping
+	ChangedMappings []SnapshotMappingChange
 }
 
 type SnapshotChange struct {
@@ -40,7 +41,7 @@ type snapshotObject struct {
 type snapshot struct {
 	version  string
 	objects  map[snapshotKey]snapshotObject
-	mappings map[snapshotMappingKey]struct{}
+	mappings map[snapshotMappingKey]snapshotMappingEvidence
 }
 
 // CompareSnapshots reads and compares two local bundles for the selected ATT&CK
@@ -55,12 +56,8 @@ func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
 		return SnapshotDiff{}, fmt.Errorf("to snapshot %q: %w", to, err)
 	}
 
-	diff := SnapshotDiff{
-		FromVersion:     before.version,
-		ToVersion:       after.version,
-		AddedMappings:   snapshotMappingChanges(after, before),
-		RemovedMappings: snapshotMappingChanges(before, after),
-	}
+	diff := SnapshotDiff{FromVersion: before.version, ToVersion: after.version}
+	diff.AddedMappings, diff.RemovedMappings, diff.ChangedMappings = compareSnapshotMappings(before, after)
 	for key, next := range after.objects {
 		old, found := before.objects[key]
 		switch {

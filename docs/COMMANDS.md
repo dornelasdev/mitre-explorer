@@ -103,12 +103,15 @@ excluded, so making a previously active object inactive appears as a removal.
 Only fields retained by the explorer's normalizer are compared. Related
 objects' detection notes, STIX timestamps, and matrix ordering are not compared.
 
-The **Mappings** section separately lists added (`+`) and removed (`-`) direct
-STIX links retained by the normalizer. Both endpoints must be active in the
-snapshot. A mapping is identified by its source, relationship type, and target,
-so duplicate records count once and a change to the procedure text or citations
-alone doesn't count. Inferred links and links embedded in object fields are not
-listed separately here. A comparison with no changes still succeeds.
+The **Mappings** section separately lists added (`+`), removed (`-`), and
+changed (`~`) direct STIX links retained by the normalizer. Both endpoints must
+be active in the snapshot. A mapping is identified by its source, relationship
+type, and target. For a link present in both snapshots, the report labels
+changes to its `description`, `citations`, or both, without printing their
+contents. It compares distinct descriptions and citations across records for
+that link, ignoring order, duplicates, surrounding whitespace, and line-ending
+differences. Inferred links and links embedded in object fields are not listed
+separately here. A comparison with no changes still succeeds.
 
 ## Techniques
 
