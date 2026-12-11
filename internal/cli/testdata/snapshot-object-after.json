@@ -1,0 +1,13 @@
+{
+  "type": "bundle",
+  "objects": [
+    {"type": "x-mitre-matrix", "x_mitre_domains": ["enterprise-attack"]},
+    {
+      "type": "attack-pattern",
+      "id": "attack-pattern--example",
+      "name": "Renamed technique",
+      "description": "Unchanged description.",
+      "external_references": [{"source_name": "mitre-attack", "external_id": "T1001"}]
+    }
+  ]
+}

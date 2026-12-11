@@ -101,6 +101,41 @@ func TestCompareCommandLabelsChangedMappingFields(t *testing.T) {
 	}
 }
 
+func TestCompareCommandLabelsChangedObjectFields(t *testing.T) {
+	const from = "testdata/snapshot-object-before.json"
+	const to = "testdata/snapshot-object-after.json"
+	for _, tc := range []struct {
+		name, target, want, absent string
+	}{
+		{
+			name: "rename only", target: to,
+			want:   "\nAdded: 0 | Removed: 0 | Changed: 1\n\nChanged\n  [technique] T1001 \"Original technique\" -> \"Renamed technique\" (name)\n",
+			absent: "(description",
+		},
+		{
+			name: "identical", target: from,
+			want:   "\nAdded: 0 | Removed: 0 | Changed: 0\n\nMappings\n",
+			absent: "\nChanged\n",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out, diagnostics bytes.Buffer
+			app := NewWithStreams(nil, &out, &diagnostics)
+			code := app.Run([]string{"compare", "--from", from, "--to", tc.target, "--plain"}, "v1.2")
+			if code != 0 || diagnostics.Len() != 0 {
+				t.Fatalf("exit %d: %s", code, &diagnostics)
+			}
+			output := out.String()
+			if !strings.Contains(output, tc.want) || strings.Contains(output, tc.absent) {
+				t.Errorf("expected %q and not %q in:\n%s", tc.want, tc.absent, output)
+			}
+			if !strings.Contains(output, "\nMappings\nAdded: 0 | Removed: 0 | Changed: 0\n") {
+				t.Errorf("object-only comparison should not report any mapping changes:\n%s", output)
+			}
+		})
+	}
+}
+
 func TestCompareCommandErrorsAndHelp(t *testing.T) {
 	dir := t.TempDir()
 	cache := filepath.Join(dir, "cache.json")

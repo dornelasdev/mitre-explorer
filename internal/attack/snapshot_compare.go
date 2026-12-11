@@ -22,10 +22,11 @@ type SnapshotDiff struct {
 }
 
 type SnapshotChange struct {
-	Kind       string
-	ID         string
-	BeforeName string
-	AfterName  string
+	Kind          string
+	ID            string
+	BeforeName    string
+	AfterName     string
+	ChangedFields []string
 }
 
 type snapshotKey struct {
@@ -66,6 +67,7 @@ func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
 		case !reflect.DeepEqual(old.fields, next.fields):
 			diff.Changed = append(diff.Changed, SnapshotChange{
 				Kind: key.kind, ID: next.id, BeforeName: old.name, AfterName: next.name,
+				ChangedFields: snapshotChangedFields(old.fields, next.fields),
 			})
 		}
 	}
@@ -80,6 +82,26 @@ func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
 		})
 	}
 	return diff, nil
+}
+
+// Matching object kinds have the same normalized struct type. Use its cache
+// field names so labels stay in sync with what the comparison already checks.
+func snapshotChangedFields(before, after any) []string {
+	old, next := reflect.ValueOf(before), reflect.ValueOf(after)
+	var changed []string
+	for i := 0; i < old.NumField(); i++ {
+		if reflect.DeepEqual(old.Field(i).Interface(), next.Field(i).Interface()) {
+			continue
+		}
+		field := old.Type().Field(i)
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if name == "" || name == "-" {
+			name = field.Name
+		}
+		changed = append(changed, name)
+	}
+	slices.Sort(changed)
+	return changed
 }
 
 func readSnapshot(path, domain string) (snapshot, error) {

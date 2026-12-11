@@ -106,6 +106,7 @@ func (app *App) printCompareHelp() {
 	app.printCommandHint("Usage: ", "compare --from <old_bundle.json> --to <new_bundle.json> [--matrix enterprise|mobile|ics]")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Lists added, removed, and changed objects in two local raw STIX bundles.")
+	fmt.Fprintln(app.out, "Changed objects name the normalized fields that differ.")
 	fmt.Fprintln(app.out, "Separately lists added, removed, and changed direct mappings between active objects.")
 	fmt.Fprintln(app.out, "Changed mappings name the updated fields: description, citations, or both.")
 	fmt.Fprintln(app.out, "Both bundles must match the selected matrix (Enterprise by default).")

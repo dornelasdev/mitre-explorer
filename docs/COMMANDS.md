@@ -100,8 +100,10 @@ The command works offline without reading or changing the working cache.
 The report lists added, removed, and changed active objects by type and ID, and
 shows both dataset versions when available. Revoked or deprecated objects are
 excluded, so making a previously active object inactive appears as a removal.
-Only fields retained by the explorer's normalizer are compared. Related
-objects' detection notes, STIX timestamps, and matrix ordering are not compared.
+Changed object rows name the normalized fields that differ, for example
+`(name)` for a rename or `(description, platforms)` for changes to both fields.
+Renames still show the old and new names. Related objects' detection notes,
+STIX timestamps, and matrix ordering are not compared.
 
 The **Mappings** section separately lists added (`+`), removed (`-`), and
 changed (`~`) direct STIX links retained by the normalizer. Both endpoints must

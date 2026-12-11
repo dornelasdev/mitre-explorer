@@ -59,12 +59,16 @@ func (app *App) handleCompare(args []string) error {
 			fmt.Fprintf(app.out, "  [%s] %s", change.Kind, change.ID)
 			switch {
 			case section.title == "Removed":
-				fmt.Fprintf(app.out, " %q\n", change.BeforeName)
+				fmt.Fprintf(app.out, " %q", change.BeforeName)
 			case section.title == "Changed" && change.BeforeName != change.AfterName:
-				fmt.Fprintf(app.out, " %q -> %q\n", change.BeforeName, change.AfterName)
+				fmt.Fprintf(app.out, " %q -> %q", change.BeforeName, change.AfterName)
 			default:
-				fmt.Fprintf(app.out, " %q\n", change.AfterName)
+				fmt.Fprintf(app.out, " %q", change.AfterName)
 			}
+			if len(change.ChangedFields) != 0 {
+				fmt.Fprintf(app.out, " (%s)", strings.Join(change.ChangedFields, ", "))
+			}
+			fmt.Fprintln(app.out)
 		}
 	}
 	app.printSnapshotMappings(diff)

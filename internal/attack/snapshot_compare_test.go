@@ -45,12 +45,37 @@ func TestCompareSnapshots(t *testing.T) {
 		},
 		Removed: []SnapshotChange{{Kind: "mitigation", ID: "M1001", BeforeName: "Old mitigation"}},
 		Changed: []SnapshotChange{
-			{Kind: "detection", ID: "DET1001", BeforeName: "Detection", AfterName: "Detection"},
-			{Kind: "group", ID: "G1001", BeforeName: "Original name", AfterName: "New name"},
+			{Kind: "detection", ID: "DET1001", BeforeName: "Detection", AfterName: "Detection", ChangedFields: []string{"description"}},
+			{Kind: "group", ID: "G1001", BeforeName: "Original name", AfterName: "New name", ChangedFields: []string{"name"}},
 		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("diff = %#v; want %#v", got, want)
+	}
+}
+
+func TestCompareSnapshotObjectFieldLabels(t *testing.T) {
+	matrix := stixObject{Type: "x-mitre-matrix", XMitreDomains: []string{"enterprise-attack"}}
+	analytic := snapshotFixtureObject("x-mitre-analytic", "x-mitre-analytic--example", "AN1001", "Example analytic")
+	analytic.XMitrePlatforms = []string{"Windows", "Linux"}
+	analytic.XMitreMutableElements = []MutableElement{{Field: "Example", Description: "Original explanation"}}
+	before := writeSnapshotFixture(t, matrix, analytic)
+
+	analytic.Name = "Renamed analytic"
+	analytic.XMitrePlatforms = []string{"Linux", "Windows", "Windows"}
+	analytic.XMitreMutableElements[0].Description = "Updated explanation"
+	after := writeSnapshotFixture(t, analytic, matrix)
+
+	diff, err := CompareSnapshots(before, after, "enterprise-attack")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(diff.Changed) != 1 || diff.Changed[0].ID != "AN1001" ||
+		!slices.Equal(diff.Changed[0].ChangedFields, []string{"mutable_elements", "name"}) {
+		t.Fatalf("unexpected object changes: %#v", diff.Changed)
+	}
+	if len(diff.Added)+len(diff.Removed)+len(diff.AddedMappings)+len(diff.RemovedMappings)+len(diff.ChangedMappings) != 0 {
+		t.Fatalf("object edits should not affect other counts: %#v", diff)
 	}
 }
 
