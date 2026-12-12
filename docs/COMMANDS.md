@@ -115,6 +115,12 @@ that link, ignoring order, duplicates, surrounding whitespace, and line-ending
 differences. Inferred links and links embedded in object fields are not listed
 separately here. A comparison with no changes still succeeds.
 
+Use `--id <id>` to focus the report on one displayed object ID, for example
+`compare --from snapshots/old.json --to snapshots/new.json --id T1059`.
+The match is exact and case-insensitive. Mapping changes are included when the
+ID is the source or the target, and the counts reflect only matching changes.
+An ID with no matching changes reports zero without an error.
+
 ## Techniques
 
 Techniques are the main ATT&CK behaviors explored by the tool. You can search for

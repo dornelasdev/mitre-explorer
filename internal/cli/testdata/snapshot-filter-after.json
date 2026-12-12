@@ -1,0 +1,16 @@
+{
+  "type": "bundle",
+  "objects": [
+    {"type": "x-mitre-matrix", "x_mitre_domains": ["enterprise-attack"]},
+    {"type": "intrusion-set", "id": "intrusion-set--example", "name": "Example group", "external_references": [{"source_name": "mitre-attack", "external_id": "G1001"}]},
+    {"type": "course-of-action", "id": "course-of-action--example", "name": "Example mitigation", "external_references": [{"source_name": "mitre-attack", "external_id": "M1001"}]},
+    {"type": "attack-pattern", "id": "attack-pattern--parent", "name": "Example parent", "external_references": [{"source_name": "mitre-attack", "external_id": "T1001"}]},
+    {"type": "attack-pattern", "id": "attack-pattern--focus", "name": "Renamed focus", "external_references": [{"source_name": "mitre-attack", "external_id": "T1001.001"}]},
+    {"type": "attack-pattern", "id": "attack-pattern--unrelated", "name": "Renamed unrelated", "external_references": [{"source_name": "mitre-attack", "external_id": "T1002"}]},
+    {"type": "attack-pattern", "id": "attack-pattern--added", "name": "Added example", "external_references": [{"source_name": "mitre-attack", "external_id": "T1003"}]},
+    {"type": "relationship", "id": "relationship--mitigation", "relationship_type": "mitigates", "source_ref": "course-of-action--example", "target_ref": "attack-pattern--focus", "description": "Updated example."},
+    {"type": "relationship", "id": "relationship--focus", "relationship_type": "uses", "source_ref": "intrusion-set--example", "target_ref": "attack-pattern--focus"},
+    {"type": "relationship", "id": "relationship--unrelated", "relationship_type": "uses", "source_ref": "intrusion-set--example", "target_ref": "attack-pattern--unrelated", "description": "Updated unrelated example."},
+    {"type": "relationship", "id": "relationship--added", "relationship_type": "uses", "source_ref": "intrusion-set--example", "target_ref": "attack-pattern--added"}
+  ]
+}

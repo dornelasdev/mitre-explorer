@@ -21,6 +21,40 @@ type SnapshotDiff struct {
 	ChangedMappings []SnapshotMappingChange
 }
 
+// FilterByID returns just the object and mapping changes involving the given
+// displayed ID. It does not modify the original comparison.
+func (diff SnapshotDiff) FilterByID(id string) SnapshotDiff {
+	key := snapshotIDKey(id)
+	if key == "" {
+		return diff
+	}
+	matchesObject := func(obj SnapshotChange) bool {
+		return snapshotIDKey(obj.ID) == key
+	}
+	matchesMapping := func(mapping SnapshotMapping) bool {
+		return snapshotIDKey(mapping.SourceID) == key || snapshotIDKey(mapping.TargetID) == key
+	}
+	diff.Added = filterSnapshotRows(diff.Added, matchesObject)
+	diff.Removed = filterSnapshotRows(diff.Removed, matchesObject)
+	diff.Changed = filterSnapshotRows(diff.Changed, matchesObject)
+	diff.AddedMappings = filterSnapshotRows(diff.AddedMappings, matchesMapping)
+	diff.RemovedMappings = filterSnapshotRows(diff.RemovedMappings, matchesMapping)
+	diff.ChangedMappings = filterSnapshotRows(diff.ChangedMappings, func(change SnapshotMappingChange) bool {
+		return matchesMapping(change.SnapshotMapping)
+	})
+	return diff
+}
+
+func filterSnapshotRows[T any](rows []T, matches func(T) bool) []T {
+	var filtered []T
+	for _, row := range rows {
+		if matches(row) {
+			filtered = append(filtered, row)
+		}
+	}
+	return filtered
+}
+
 type SnapshotChange struct {
 	Kind          string
 	ID            string
@@ -144,7 +178,11 @@ func readSnapshot(path, domain string) (snapshot, error) {
 }
 
 func snapshotObjectKey(kind, id string) snapshotKey {
-	return snapshotKey{kind: kind, id: strings.ToLower(strings.TrimSpace(id))}
+	return snapshotKey{kind: kind, id: snapshotIDKey(id)}
+}
+
+func snapshotIDKey(id string) string {
+	return strings.ToLower(strings.TrimSpace(id))
 }
 
 func snapshotObjects(cache CacheData) (map[snapshotKey]snapshotObject, error) {

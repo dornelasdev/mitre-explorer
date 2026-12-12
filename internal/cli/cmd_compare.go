@@ -8,25 +8,27 @@ import (
 )
 
 func (app *App) handleCompare(args []string) error {
-	var from, to string
+	var from, to, id string
 	for i := 1; i < len(args); i++ {
-		var path *string
+		var option *string
 		switch args[i] {
 		case "--from":
-			path = &from
+			option = &from
 		case "--to":
-			path = &to
+			option = &to
+		case "--id":
+			option = &id
 		default:
 			return invalidUsage("unknown compare option: %s", args[i])
 		}
-		if *path != "" {
+		if *option != "" {
 			return invalidUsage("%s can only be used once", args[i])
 		}
 		value, err := optionValue(args, i)
 		if err != nil {
 			return err
 		}
-		*path = value
+		*option = value
 		i++
 	}
 	if from == "" || to == "" {
@@ -37,11 +39,18 @@ func (app *App) handleCompare(args []string) error {
 	if err != nil {
 		return err
 	}
+	if id != "" {
+		id = strings.TrimSpace(id)
+		diff = diff.FilterByID(id)
+	}
 
 	fmt.Fprintln(app.out, app.title("ATT&CK Snapshot Comparison"))
 	fmt.Fprintf(app.out, "Matrix: %s\n", app.activeMatrixName())
 	fmt.Fprintf(app.out, "From: %q (dataset version: %s)\n", from, displayDatasetVersion(diff.FromVersion))
 	fmt.Fprintf(app.out, "To:   %q (dataset version: %s)\n", to, displayDatasetVersion(diff.ToVersion))
+	if id != "" {
+		fmt.Fprintf(app.out, "ID filter: %q\n", id)
+	}
 	fmt.Fprintf(app.out, "Added: %d | Removed: %d | Changed: %d\n", len(diff.Added), len(diff.Removed), len(diff.Changed))
 	for _, section := range []struct {
 		title   string

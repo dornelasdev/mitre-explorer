@@ -103,12 +103,13 @@ func (app *App) printUpdateHelp() {
 }
 
 func (app *App) printCompareHelp() {
-	app.printCommandHint("Usage: ", "compare --from <old_bundle.json> --to <new_bundle.json> [--matrix enterprise|mobile|ics]")
+	app.printCommandHint("Usage: ", "compare --from <old_bundle.json> --to <new_bundle.json> [--id <id>] [--matrix enterprise|mobile|ics]")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Lists added, removed, and changed objects in two local raw STIX bundles.")
 	fmt.Fprintln(app.out, "Changed objects name the normalized fields that differ.")
 	fmt.Fprintln(app.out, "Separately lists added, removed, and changed direct mappings between active objects.")
 	fmt.Fprintln(app.out, "Changed mappings name the updated fields: description, citations, or both.")
+	fmt.Fprintln(app.out, "--id <id> keeps changes to that object and mappings with it as either endpoint.")
 	fmt.Fprintln(app.out, "Both bundles must match the selected matrix (Enterprise by default).")
 	fmt.Fprintln(app.out, "Does not use the network or read or write the working cache.")
 	fmt.Fprintln(app.out, "Inferred links and STIX timestamps are not compared.")
