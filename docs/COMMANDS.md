@@ -301,6 +301,17 @@ Useful options:
 - `-c`, `--components`: shows data components used by the analytic.
 - `--matrix enterprise|mobile|ics`: queries a specific matrix cache.
 
+### Data Components
+
+```bash
+go run . data-component "Process Creation" --analytics
+```
+
+Shows a data component's details. Add `-a` or `--analytics` to list the
+analytics that reference it in the selected matrix cache, the reverse of
+`analytic --components`. Use an ATT&CK ID, STIX ID, or exact name.
+An analytic that references the component more than once appears only once.
+
 ### ICS Assets
 
 ```bash

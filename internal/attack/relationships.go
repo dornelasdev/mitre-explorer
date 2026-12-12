@@ -145,6 +145,38 @@ func DataComponentsByAnalytic(cache CacheData, analyticID string) []DataComponen
 	return out
 }
 
+// AnalyticsByDataComponent returns the unique analytics that reference the
+// component by ATT&CK or STIX ID, sorted by analytic ID.
+func AnalyticsByDataComponent(cache CacheData, component DataComponent) []Analytic {
+	seen := make(map[string]struct{})
+	var out []Analytic
+	for _, analytic := range cache.Analytics {
+		key := strings.ToLower(referenceKey(analytic.ID, analytic.StixID))
+		if key == "" {
+			continue
+		}
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		for _, ref := range analytic.DataComponents {
+			ref = strings.TrimSpace(ref)
+			if ref == "" || (!strings.EqualFold(ref, component.ID) && !strings.EqualFold(ref, component.StixID)) {
+				continue
+			}
+			seen[key] = struct{}{}
+			out = append(out, analytic)
+			break
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].ID != out[j].ID {
+			return out[i].ID < out[j].ID
+		}
+		return out[i].StixID < out[j].StixID
+	})
+	return out
+}
+
 // DataComponentsByDetectionStrategy returns the union of linked analytics' components.
 func DataComponentsByDetectionStrategy(cache CacheData, detectionID string) []DataComponent {
 	analytics := AnalyticsByDetectionStrategy(cache, detectionID)

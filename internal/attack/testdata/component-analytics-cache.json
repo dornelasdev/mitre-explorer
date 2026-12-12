@@ -1,0 +1,14 @@
+{
+  "dataset_version": "20.0",
+  "data_components": [
+    {"id": "DC0001", "stix_id": "x-mitre-data-component--example", "name": "Example Component", "description": "Fixture component."},
+    {"id": "DC0002", "name": "Unused Component"},
+    {"id": "x-mitre-data-component--fallback", "stix_id": "x-mitre-data-component--fallback", "name": "Fallback Component"}
+  ],
+  "analytics": [
+    {"id": "AN0002", "name": "Example two", "data_components": ["x-mitre-data-component--example"]},
+    {"id": "AN0003", "name": "Unrelated analytic", "data_components": ["", "DC9999", "x-mitre-data-component--fallback"]},
+    {"id": "AN0001", "name": "Example one", "data_components": ["DC0001", "x-mitre-data-component--example", "DC0001"]},
+    {"id": "AN0004", "name": "Analytic without components"}
+  ]
+}

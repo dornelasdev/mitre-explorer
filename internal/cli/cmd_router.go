@@ -77,6 +77,8 @@ func (app *App) dispatchCommand(args []string) error {
 		return app.handleDetection(args)
 	case "analytic":
 		return app.handleAnalytic(args)
+	case "data-component":
+		return app.handleDataComponent(args)
 	case "asset":
 		return app.handleAsset(args)
 	case "tactic":

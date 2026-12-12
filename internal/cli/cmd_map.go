@@ -60,15 +60,18 @@ func validateEntityFlags(entity string, flags EntityFlags) error {
 		if flags.Detailed && !flags.Techniques {
 			return fmt.Errorf("-d/--detailed requires -t/--techniques")
 		}
-	case "analytic":
+	case "analytic", "data-component":
 		if flags.Techniques {
 			return fmt.Errorf("%s does not support -t/--techniques", entity)
 		}
 		if flags.Detailed {
 			return fmt.Errorf("%s does not support -d/--detailed", entity)
 		}
-		if flags.Analytics {
+		if flags.Analytics && entity == "analytic" {
 			return fmt.Errorf("%s does not support -a/--analytics", entity)
+		}
+		if flags.Components && entity == "data-component" {
+			return fmt.Errorf("%s does not support -c/--components", entity)
 		}
 
 	default:
@@ -87,13 +90,13 @@ func (app *App) printTechniqueMapping(titleText string, results []attack.Techniq
 	app.printMappedTechniquesWithMode(results, detailed)
 }
 
-func (app *App) printAnalyticMapping(results []attack.Analytic, incomplete bool) {
+func (app *App) printAnalyticMapping(source string, results []attack.Analytic, incomplete bool) {
 	if len(results) == 0 {
 		if incomplete {
 			fmt.Fprintln(app.out, "No analytics could be resolved from this cache.")
 			return
 		}
-		app.printNoMappedResults("analytics", "detection strategy")
+		app.printNoMappedResults("analytics", source)
 		return
 	}
 
@@ -298,7 +301,7 @@ func (app *App) handleDetection(args []string) error {
 
 	if flags.Analytics {
 		app.printSubsection("Analytics")
-		app.printAnalyticMapping(analytics, hasMissingAnalytics(issues))
+		app.printAnalyticMapping("detection strategy", analytics, hasMissingAnalytics(issues))
 	}
 
 	if flags.Components {

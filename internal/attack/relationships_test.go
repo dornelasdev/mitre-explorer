@@ -69,6 +69,42 @@ func TestDataComponentLookupAndLegacyFallback(t *testing.T) {
 	}
 }
 
+func TestAnalyticsByDataComponent(t *testing.T) {
+	cache, err := LoadCacheData("testdata/component-analytics-cache.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		input string
+		want  []string
+	}{
+		{" dc0001 ", []string{"AN0001", "AN0002"}},
+		{"x-mitre-data-component--example", []string{"AN0001", "AN0002"}},
+		{"example component", []string{"AN0001", "AN0002"}},
+		{"DC0002", nil},
+		{"x-mitre-data-component--fallback", []string{"AN0003"}},
+	} {
+		t.Run(tc.input, func(t *testing.T) {
+			component, ok := FindDataComponent(cache, tc.input)
+			if !ok {
+				t.Fatal("data component not found")
+			}
+			var got []string
+			for _, analytic := range AnalyticsByDataComponent(cache, component) {
+				got = append(got, analytic.ID)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("analytic IDs = %v; want %v", got, tc.want)
+			}
+		})
+	}
+	for _, input := range []string{"", " ", "Example", "DC9999"} {
+		if _, ok := FindDataComponent(cache, input); ok {
+			t.Errorf("non-exact or missing component %q matched", input)
+		}
+	}
+}
+
 func TestDetectionAnalyticComponentResolution(t *testing.T) {
 	cache := CacheData{
 		DetectionStrategies: []DetectionStrategy{{ID: "DET0001", StixID: "detection-ref", Name: "Strategy", Analytics: []string{"AN0003", "AN0002", "AN0001", "analytic-ref", "missing", ""}}},

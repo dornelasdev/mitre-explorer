@@ -71,6 +71,7 @@ func TestRepresentativeCommandsAcrossMatrices(t *testing.T) {
 				{"list", "groups"}, {"list", "mitigations"}, {"list", "software"}, {"list", "campaigns"}, {"list", "detections"}, {"list", "analytics"}, {"list", "data-components"}, {"list", "tactics"}, {"list", "platforms"},
 				{"group", prefix + "G0001", "-t"}, {"mitigation", prefix + "M0001", "-t"}, {"software", prefix + "S0001", "-t"}, {"campaign", prefix + "C0001", "-t"},
 				{"detection", prefix + "DET0001", "-t", "-a", "-c"}, {"analytic", prefix + "AN0001", "-c"},
+				{"data-component", prefix + "DC0001", "-a"},
 				{"export", "detection-components", "--for", prefix + "DET0001", "--format", "md", "--out", report},
 			}
 			for _, args := range commands {

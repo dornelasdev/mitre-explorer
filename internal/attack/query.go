@@ -152,6 +152,25 @@ func FindAnalytic(cache CacheData, input string) (Analytic, bool) {
 	return Analytic{}, false
 }
 
+// FindDataComponent matches an ATT&CK ID, STIX ID, or exact name.
+func FindDataComponent(cache CacheData, input string) (DataComponent, bool) {
+	input = strings.TrimSpace(input)
+	if input == "" {
+		return DataComponent{}, false
+	}
+	for _, component := range cache.DataComponents {
+		if strings.EqualFold(input, component.ID) || strings.EqualFold(input, component.StixID) {
+			return component, true
+		}
+	}
+	for _, component := range cache.DataComponents {
+		if strings.EqualFold(input, component.Name) {
+			return component, true
+		}
+	}
+	return DataComponent{}, false
+}
+
 // TechniqueFilters selects techniques matching every supplied filter.
 type TechniqueFilters struct {
 	Tactic        string

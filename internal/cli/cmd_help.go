@@ -43,6 +43,8 @@ func (app *App) handleHelp(args []string) error {
 		app.printEntityHelp("detection", "detection_id_or_name", true, true, true)
 	case "analytic":
 		app.printEntityHelp("analytic", "analytic_id_or_name", false, false, true)
+	case "data-component":
+		app.printEntityHelp("data-component", "component_id_or_name", false, true, false)
 	case "asset":
 		app.printEntityHelp("asset", "asset_id_or_name", true, false, false)
 	case "tactic":
@@ -71,14 +73,15 @@ func (app *App) printGlobalHelp() {
 	fmt.Fprintln(app.out, "  tui         Open the full-screen terminal interface")
 	fmt.Fprintln(app.out)
 	fmt.Fprintln(app.out, "Entity commands:")
-	fmt.Fprintln(app.out, "  group        Show group details")
-	fmt.Fprintln(app.out, "  mitigation   Show mitigation details")
-	fmt.Fprintln(app.out, "  software     Show software details")
-	fmt.Fprintln(app.out, "  campaign     Show campaign details")
-	fmt.Fprintln(app.out, "  detection    Show detection details")
-	fmt.Fprintln(app.out, "  analytic     Show analytic details")
-	fmt.Fprintln(app.out, "  asset        Show asset details (ICS only)")
-	fmt.Fprintln(app.out, "  tactic       Show tactic details")
+	fmt.Fprintln(app.out, "  group           Show group details")
+	fmt.Fprintln(app.out, "  mitigation      Show mitigation details")
+	fmt.Fprintln(app.out, "  software        Show software details")
+	fmt.Fprintln(app.out, "  campaign        Show campaign details")
+	fmt.Fprintln(app.out, "  detection       Show detection details")
+	fmt.Fprintln(app.out, "  analytic        Show analytic details")
+	fmt.Fprintln(app.out, "  data-component  Show data component details")
+	fmt.Fprintln(app.out, "  asset           Show asset details (ICS only)")
+	fmt.Fprintln(app.out, "  tactic          Show tactic details")
 	fmt.Fprintln(app.out)
 	app.printCommandHint("Use: ", "help <command>")
 	fmt.Fprintln(app.out)

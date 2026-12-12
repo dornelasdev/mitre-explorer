@@ -572,7 +572,7 @@ func (app *App) runGuidedDetections(cache attack.CacheData) {
 					continue
 				}
 				app.printSubsection("Mapped Analytics")
-				app.printAnalyticMapping(analytics, hasMissingAnalytics(issues))
+				app.printAnalyticMapping("detection strategy", analytics, hasMissingAnalytics(issues))
 				viewedAnalytics = true
 
 			case "3":
