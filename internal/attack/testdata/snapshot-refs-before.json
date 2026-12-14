@@ -1,0 +1,32 @@
+{
+  "type": "bundle",
+  "objects": [
+    {"type": "x-mitre-matrix", "x_mitre_domains": ["enterprise-attack"]},
+    {
+      "type": "x-mitre-detection-strategy",
+      "id": "x-mitre-detection-strategy--example",
+      "name": "Example strategy",
+      "external_references": [{"source_name": "mitre-attack", "external_id": "DET1001"}],
+      "x_mitre_analytic_refs": [
+        "x-mitre-analytic--missing",
+        "x-mitre-analytic--removed",
+        "x-mitre-analytic--added",
+        "x-mitre-analytic--steady",
+        "x-mitre-analytic--added"
+      ]
+    },
+    {"type": "x-mitre-analytic", "id": "x-mitre-analytic--removed", "name": "Original analytic", "external_references": [{"source_name": "mitre-attack", "external_id": "AN1001"}]},
+    {
+      "type": "x-mitre-analytic",
+      "id": "x-mitre-analytic--steady",
+      "name": "Persistent analytic",
+      "external_references": [{"source_name": "mitre-attack", "external_id": "AN1003"}],
+      "x_mitre_log_source_references": [
+        {"x_mitre_data_component_ref": "x-mitre-data-component--removed"},
+        {"x_mitre_data_component_ref": "x-mitre-data-component--added"},
+        {"x_mitre_data_component_ref": "x-mitre-data-component--removed", "name": "Another reference to the same component"}
+      ]
+    },
+    {"type": "x-mitre-data-component", "id": "x-mitre-data-component--removed", "name": "Original component", "external_references": [{"source_name": "mitre-attack", "external_id": "DC1001"}]}
+  ]
+}

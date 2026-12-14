@@ -115,10 +115,19 @@ that link, ignoring order, duplicates, surrounding whitespace, and line-ending
 differences. Inferred links and links embedded in object fields are not listed
 separately here. A comparison with no changes still succeeds.
 
+**Detection Reference Changes** appears when a reference present in both
+snapshots becomes unresolved or resolvable. It covers detection strategy to
+analytic and analytic to data component references. Availability is checked
+against active objects in each snapshot, not against other matrices. Adding
+or removing the reference itself is not a resolution change. These counts
+are separate from the direct mapping counts.
+
 Use `--id <id>` to focus the report on one displayed object ID, for example
 `compare --from snapshots/old.json --to snapshots/new.json --id T1059`.
-The match is exact and case-insensitive. Mapping changes are included when the
-ID is the source or the target, and the counts reflect only matching changes.
+The match is exact and case-insensitive. Mapping and reference changes are
+included when the ID is the source or the target. For a reference, either its
+stored target reference or the target ID from the resolved snapshot can match.
+The counts reflect only matching changes.
 An ID with no matching changes reports zero without an error.
 
 ## Techniques

@@ -136,6 +136,49 @@ func TestCompareCommandLabelsChangedObjectFields(t *testing.T) {
 	}
 }
 
+func TestCompareCommandReportsDetectionReferenceChanges(t *testing.T) {
+	from := filepath.Join("..", "attack", "testdata", "snapshot-refs-before.json")
+	to := filepath.Join("..", "attack", "testdata", "snapshot-refs-after.json")
+	const unresolvedAnalytic = `[unresolved] DET1001 -> [analytic] AN1001 (ref: "x-mitre-analytic--removed")`
+	const resolvedAnalytic = `[resolved] DET1001 -> [analytic] AN1002 (ref: "x-mitre-analytic--added")`
+	const unresolvedComponent = `[unresolved] AN1003 -> [data-component] DC1001 (ref: "x-mitre-data-component--removed")`
+	const resolvedComponent = `[resolved] AN1003 -> [data-component] DC1002 (ref: "x-mitre-data-component--added")`
+	for _, tc := range []struct {
+		name, id string
+		want     []string
+		absent   []string
+	}{
+		{"all", "", []string{"Newly unresolved: 2 | Resolved: 2", unresolvedAnalytic, resolvedAnalytic, unresolvedComponent, resolvedComponent}, []string{"x-mitre-analytic--missing"}},
+		{"source", "det1001", []string{"Newly unresolved: 1 | Resolved: 1", unresolvedAnalytic, resolvedAnalytic}, []string{unresolvedComponent, resolvedComponent}},
+		{"unresolved target by displayed ID", "DC1001", []string{"Newly unresolved: 1 | Resolved: 0", unresolvedComponent}, []string{unresolvedAnalytic, resolvedAnalytic, resolvedComponent}},
+		{"resolved target by STIX reference", "x-mitre-analytic--added", []string{"Newly unresolved: 0 | Resolved: 1", resolvedAnalytic}, []string{unresolvedAnalytic, unresolvedComponent, resolvedComponent}},
+		{"no matching changes", "T1001", nil, []string{"Detection Reference Changes"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := []string{"compare", "--from", from, "--to", to, "--plain"}
+			if tc.id != "" {
+				args = append(args, "--id", tc.id)
+			}
+			var out, diagnostics bytes.Buffer
+			app := NewWithStreams(nil, &out, &diagnostics)
+			if code := app.Run(args, "v1.2"); code != 0 || diagnostics.Len() != 0 {
+				t.Fatalf("exit %d: %s", code, &diagnostics)
+			}
+			output := out.String()
+			for _, want := range append([]string{"\nMappings\nAdded: 0 | Removed: 0 | Changed: 0\n"}, tc.want...) {
+				if !strings.Contains(output, want) {
+					t.Errorf("missing %q:\n%s", want, output)
+				}
+			}
+			for _, absent := range tc.absent {
+				if strings.Contains(output, absent) {
+					t.Errorf("unexpected %q:\n%s", absent, output)
+				}
+			}
+		})
+	}
+}
+
 func TestCompareCommandFiltersByID(t *testing.T) {
 	const from = "testdata/snapshot-filter-before.json"
 	const to = "testdata/snapshot-filter-after.json"

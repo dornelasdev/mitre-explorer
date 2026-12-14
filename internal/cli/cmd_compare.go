@@ -81,6 +81,7 @@ func (app *App) handleCompare(args []string) error {
 		}
 	}
 	app.printSnapshotMappings(diff)
+	app.printSnapshotReferenceChanges(diff)
 	return nil
 }
 
@@ -112,4 +113,23 @@ func (app *App) printSnapshotMappings(diff attack.SnapshotDiff) {
 
 func snapshotMappingLine(m attack.SnapshotMapping) string {
 	return fmt.Sprintf("[%s] %s --%s--> [%s] %s", m.SourceKind, m.SourceID, m.Type, m.TargetKind, m.TargetID)
+}
+
+func (app *App) printSnapshotReferenceChanges(diff attack.SnapshotDiff) {
+	if len(diff.UnresolvedReferences)+len(diff.ResolvedReferences) == 0 {
+		return
+	}
+	fmt.Fprintln(app.out, "\n"+app.title("Detection Reference Changes"))
+	fmt.Fprintf(app.out, "Newly unresolved: %d | Resolved: %d\n", len(diff.UnresolvedReferences), len(diff.ResolvedReferences))
+	for _, group := range []struct {
+		label string
+		refs  []attack.SnapshotReference
+	}{
+		{"unresolved", diff.UnresolvedReferences},
+		{"resolved", diff.ResolvedReferences},
+	} {
+		for _, ref := range group.refs {
+			fmt.Fprintf(app.out, "  [%s] %s -> [%s] %s (ref: %q)\n", group.label, ref.SourceID, ref.TargetKind, ref.TargetID, ref.Reference)
+		}
+	}
 }

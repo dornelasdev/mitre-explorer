@@ -9,20 +9,22 @@ import (
 	"unicode"
 )
 
-// SnapshotDiff reports changes to active objects and their direct mappings.
+// SnapshotDiff reports object, direct mapping, and reference resolution changes.
 type SnapshotDiff struct {
-	FromVersion     string
-	ToVersion       string
-	Added           []SnapshotChange
-	Removed         []SnapshotChange
-	Changed         []SnapshotChange
-	AddedMappings   []SnapshotMapping
-	RemovedMappings []SnapshotMapping
-	ChangedMappings []SnapshotMappingChange
+	FromVersion          string
+	ToVersion            string
+	Added                []SnapshotChange
+	Removed              []SnapshotChange
+	Changed              []SnapshotChange
+	AddedMappings        []SnapshotMapping
+	RemovedMappings      []SnapshotMapping
+	ChangedMappings      []SnapshotMappingChange
+	UnresolvedReferences []SnapshotReference
+	ResolvedReferences   []SnapshotReference
 }
 
-// FilterByID returns just the object and mapping changes involving the given
-// displayed ID. It does not modify the original comparison.
+// FilterByID returns just the changes involving the given ID, without
+// modifying the original comparison.
 func (diff SnapshotDiff) FilterByID(id string) SnapshotDiff {
 	key := snapshotIDKey(id)
 	if key == "" {
@@ -42,6 +44,11 @@ func (diff SnapshotDiff) FilterByID(id string) SnapshotDiff {
 	diff.ChangedMappings = filterSnapshotRows(diff.ChangedMappings, func(change SnapshotMappingChange) bool {
 		return matchesMapping(change.SnapshotMapping)
 	})
+	matchesReference := func(ref SnapshotReference) bool {
+		return snapshotIDKey(ref.SourceID) == key || snapshotIDKey(ref.TargetID) == key || snapshotIDKey(ref.Reference) == key
+	}
+	diff.UnresolvedReferences = filterSnapshotRows(diff.UnresolvedReferences, matchesReference)
+	diff.ResolvedReferences = filterSnapshotRows(diff.ResolvedReferences, matchesReference)
 	return diff
 }
 
@@ -74,9 +81,10 @@ type snapshotObject struct {
 }
 
 type snapshot struct {
-	version  string
-	objects  map[snapshotKey]snapshotObject
-	mappings map[snapshotMappingKey]snapshotMappingEvidence
+	version    string
+	objects    map[snapshotKey]snapshotObject
+	mappings   map[snapshotMappingKey]snapshotMappingEvidence
+	references map[snapshotReferenceKey]SnapshotReference
 }
 
 // CompareSnapshots reads and compares two local bundles for the selected ATT&CK
@@ -93,6 +101,7 @@ func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
 
 	diff := SnapshotDiff{FromVersion: before.version, ToVersion: after.version}
 	diff.AddedMappings, diff.RemovedMappings, diff.ChangedMappings = compareSnapshotMappings(before, after)
+	diff.UnresolvedReferences, diff.ResolvedReferences = compareSnapshotReferences(before.references, after.references)
 	for key, next := range after.objects {
 		old, found := before.objects[key]
 		switch {
@@ -171,9 +180,10 @@ func readSnapshot(path, domain string) (snapshot, error) {
 		return snapshot{}, err
 	}
 	return snapshot{
-		version:  cache.DatasetVersion,
-		objects:  objects,
-		mappings: snapshotMappings(cache.Relationships, objects),
+		version:    cache.DatasetVersion,
+		objects:    objects,
+		mappings:   snapshotMappings(cache.Relationships, objects),
+		references: snapshotReferences(cache),
 	}, nil
 }
 
