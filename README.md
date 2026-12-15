@@ -20,8 +20,8 @@ by default.
   cache rebuilds from an existing download.
 - Offline technique and entity searches after the selected cache is built.
 - Tactic details and matrix order from the ATT&CK bundle.
-- Offline comparison of objects and direct mappings across local ATT&CK
-  snapshots of the same matrix.
+- Offline comparison of objects, direct mappings, and detection reference
+  resolution across local ATT&CK snapshots, with ID filters and Markdown reports.
 - Direct technique mappings in both directions, with ATT&CK procedure examples
   and their supplied citations.
 - Connections between groups, software, and campaigns.
@@ -101,11 +101,13 @@ go run . list assets --matrix ics
 | --- | --- |
 | `update` | Refresh a matrix dataset or rebuild its cache offline. |
 | `status` | Inspect cache metadata, object counts, tactics, and unresolved detection references. |
+| `compare` | Compare two local snapshots of the same matrix and optionally save a Markdown report. |
 | `search` | Search techniques or another cached ATT&CK object type. |
 | `show` | Display a technique, its detection notes, or its direct mappings and procedure examples. |
 | `list` | Browse cache objects with pagination and optional technique filters. |
 | `group`, `mitigation`, `software`, `campaign` | Show an object and optional mappings. |
 | `detection`, `analytic` | Display detection content and linked objects. |
+| `data-component` | Show data component details and optionally list analytics that reference it. |
 | `asset` | Show asset details and optional technique mappings (ICS only). |
 | `tactic` | Show tactic details and optionally list its techniques. |
 | `export` | Write cache or relationship data as CSV or Markdown. |
@@ -186,6 +188,8 @@ For architecture decisions, race checks, fixtures, and the branch/PR workflow, s
 expanded ATT&CK coverage, and handling for unresolved references found during the
 v20.0 compatibility check. Older caches still load; an offline rebuild makes the
 newly supported fields available.
+
+See the [v1.3.0 release notes](docs/RELEASE_NOTES.md) for changes since v1.2.0.
 
 ## ATT&CK Data And Trademarks
 

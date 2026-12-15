@@ -59,8 +59,9 @@ Useful options:
   to update metadata. Cannot be combined with `--force`.
 - `--matrix enterprise|mobile|ics`: updates a specific matrix cache.
 
-If an older cache is missing the dataset version, procedure citations, enriched
-analytic fields, or ICS assets, rebuild the affected matrix from its existing dataset:
+If an older cache is missing the dataset version, tactic metadata, procedure
+citations, enriched analytic fields, or ICS assets, rebuild the affected matrix
+from its existing dataset:
 
 ```bash
 go run . update --rebuild --matrix ics
