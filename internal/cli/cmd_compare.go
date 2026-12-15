@@ -8,7 +8,7 @@ import (
 )
 
 func (app *App) handleCompare(args []string) error {
-	var from, to, id string
+	var from, to, id, format, out string
 	for i := 1; i < len(args); i++ {
 		var option *string
 		switch args[i] {
@@ -18,6 +18,10 @@ func (app *App) handleCompare(args []string) error {
 			option = &to
 		case "--id":
 			option = &id
+		case "--format":
+			option = &format
+		case "--out":
+			option = &out
 		default:
 			return invalidUsage("unknown compare option: %s", args[i])
 		}
@@ -34,6 +38,12 @@ func (app *App) handleCompare(args []string) error {
 	if from == "" || to == "" {
 		return invalidUsage("compare requires both --from and --to")
 	}
+	if format != "" && !strings.EqualFold(format, "md") {
+		return invalidUsage("compare only supports Markdown export (--format md)")
+	}
+	if format != "" && out == "" {
+		return invalidUsage("compare --format requires --out <file>")
+	}
 
 	diff, err := attack.CompareSnapshots(from, to, app.activeMatrixName()+"-attack")
 	if err != nil {
@@ -43,9 +53,16 @@ func (app *App) handleCompare(args []string) error {
 		id = strings.TrimSpace(id)
 		diff = diff.FilterByID(id)
 	}
+	matrix := app.activeMatrixName()
+	if out != "" {
+		report := snapshotMarkdownReport(matrix, from, to, id, diff)
+		if err := writeSnapshotReport(out, report); err != nil {
+			return fmt.Errorf("write comparison report %q: %w", out, err)
+		}
+	}
 
 	fmt.Fprintln(app.out, app.title("ATT&CK Snapshot Comparison"))
-	fmt.Fprintf(app.out, "Matrix: %s\n", app.activeMatrixName())
+	fmt.Fprintf(app.out, "Matrix: %s\n", matrix)
 	fmt.Fprintf(app.out, "From: %q (dataset version: %s)\n", from, displayDatasetVersion(diff.FromVersion))
 	fmt.Fprintf(app.out, "To:   %q (dataset version: %s)\n", to, displayDatasetVersion(diff.ToVersion))
 	if id != "" {
@@ -82,6 +99,9 @@ func (app *App) handleCompare(args []string) error {
 	}
 	app.printSnapshotMappings(diff)
 	app.printSnapshotReferenceChanges(diff)
+	if out != "" {
+		fmt.Fprintf(app.out, "\n%s comparison to %q\n", app.ok("Exported"), out)
+	}
 	return nil
 }
 
@@ -100,15 +120,19 @@ func (app *App) printSnapshotMappings(diff attack.SnapshotDiff) {
 		}
 	}
 	for _, change := range diff.ChangedMappings {
-		var fields []string
-		if change.DescriptionChanged {
-			fields = append(fields, "description")
-		}
-		if change.CitationsChanged {
-			fields = append(fields, "citations")
-		}
-		fmt.Fprintf(app.out, "  ~ %s (%s)\n", snapshotMappingLine(change.SnapshotMapping), strings.Join(fields, ", "))
+		fmt.Fprintf(app.out, "  ~ %s (%s)\n", snapshotMappingLine(change.SnapshotMapping), snapshotMappingFields(change))
 	}
+}
+
+func snapshotMappingFields(change attack.SnapshotMappingChange) string {
+	var fields []string
+	if change.DescriptionChanged {
+		fields = append(fields, "description")
+	}
+	if change.CitationsChanged {
+		fields = append(fields, "citations")
+	}
+	return strings.Join(fields, ", ")
 }
 
 func snapshotMappingLine(m attack.SnapshotMapping) string {

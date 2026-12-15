@@ -130,6 +130,16 @@ stored target reference or the target ID from the resolved snapshot can match.
 The counts reflect only matching changes.
 An ID with no matching changes reports zero without an error.
 
+To also save the comparison as Markdown:
+
+```bash
+go run . compare --from snapshots/old.json --to snapshots/new.json --id T1059 --format md --out reports/T1059-diff.md
+```
+
+The report uses the same counts, filters, and ordering as the terminal output.
+Markdown is the only supported output format, so `--format md` is optional with
+`--out`. Choose a new output path: existing files are not overwritten.
+
 ## Techniques
 
 Techniques are the main ATT&CK behaviors explored by the tool. You can search for
