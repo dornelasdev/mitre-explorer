@@ -23,6 +23,8 @@ func (app *App) handleHelp(args []string) error {
 		app.printStatusHelp()
 	case "compare":
 		app.printCompareHelp()
+	case "profile":
+		app.printProfileHelp()
 	case "export":
 		app.printExportHelp()
 	case "tui":
@@ -66,6 +68,7 @@ func (app *App) printGlobalHelp() {
 	fmt.Fprintln(app.out, "  update      Download/update local cache")
 	fmt.Fprintln(app.out, "  status      Show cache and dataset status")
 	fmt.Fprintln(app.out, "  compare     Compare two local ATT&CK snapshots")
+	fmt.Fprintln(app.out, "  profile     Validate a local defensive scope profile")
 	fmt.Fprintln(app.out, "  search      Search techniques and cached entities")
 	fmt.Fprintln(app.out, "  show        Show technique details")
 	fmt.Fprintln(app.out, "  list        List targets with pagination")

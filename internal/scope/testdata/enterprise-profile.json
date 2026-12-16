@@ -1,0 +1,10 @@
+{
+  "matrix": "enterprise",
+  "techniques": ["T1003", " t1001.001 ", "t1003"],
+  "analytics": ["AN1002", "an1001", "AN1002"],
+  "telemetry": {
+    "DC1002": "unavailable",
+    "dc1001": " Available ",
+    "DC1001": "available"
+  }
+}

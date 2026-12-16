@@ -1,0 +1,43 @@
+package cli
+
+import (
+	"fmt"
+	"strings"
+
+	"mitre-explorer/internal/scope"
+)
+
+func (app *App) handleProfile(args []string) error {
+	if len(args) != 3 || args[1] != "check" {
+		return invalidUsage("profile requires check <file>")
+	}
+	path := args[2]
+	if err := requireOperand(path, "profile file"); err != nil {
+		return err
+	}
+	profile, err := scope.LoadProfile(path)
+	if err != nil {
+		return fmt.Errorf("load scope profile %q: %w", path, err)
+	}
+	if selected := app.activeMatrixName(); profile.Matrix != selected {
+		return invalidUsage("profile matrix %q does not match selected matrix %q", profile.Matrix, selected)
+	}
+
+	fmt.Fprintln(app.out, app.title("Defensive Scope Profile"))
+	fmt.Fprintf(app.out, "Matrix: %s\n", profile.Matrix)
+	fmt.Fprintf(app.out, "Watched techniques (%d): %s\n", len(profile.Techniques), strings.Join(profile.Techniques, ", "))
+	fmt.Fprintf(app.out, "Watched analytics (%d): %s\n", len(profile.Analytics), strings.Join(profile.Analytics, ", "))
+	fmt.Fprintf(app.out, "Telemetry declarations (%d):\n", len(profile.Telemetry))
+	for _, entry := range profile.Telemetry {
+		fmt.Fprintf(app.out, "  %s: %s\n", entry.ComponentID, entry.Status)
+	}
+	fmt.Fprintln(app.out, "Availability is manually declared; unlisted components are unknown.")
+	return nil
+}
+
+func (app *App) printProfileHelp() {
+	app.printCommandHint("Usage: ", "profile check <file> [--matrix enterprise|mobile|ics] [--plain]")
+	fmt.Fprintln(app.out, "Validates and summarizes a local defensive scope profile without opening a dataset or cache.")
+	fmt.Fprintln(app.out, "The profile matrix must match the selected matrix.")
+	fmt.Fprintln(app.out, "Telemetry declarations are not measurements of deployed coverage.")
+}

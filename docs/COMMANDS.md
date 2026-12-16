@@ -141,6 +141,27 @@ The report uses the same counts, filters, and ordering as the terminal output.
 Markdown is the only supported output format, so `--format md` is optional with
 `--out`. Choose a new output path: existing files are not overwritten.
 
+## Defensive Scope Profiles
+
+`profile check` validates and summarizes a local JSON file. It does not open the
+ATT&CK dataset, look up IDs, collect telemetry, or change `compare`. Try the
+[synthetic profile](../internal/scope/testdata/enterprise-profile.json) offline:
+
+```bash
+go run . profile check internal/scope/testdata/enterprise-profile.json --matrix enterprise --plain
+```
+
+Use an explicit `matrix` (`enterprise`, `mobile`, or `ics`) matching the selected
+matrix, and at least one watched ID under `techniques` (`T1059` or `T1059.001`)
+or `analytics` (`AN1001`). The optional `telemetry` object maps data component
+IDs such as `DC1001` to `available` or `unavailable`. These are analyst
+declarations, not observations or proof of detection coverage. An unlisted
+component is unknown, not unavailable.
+
+IDs are normalized and listed once in sorted order. The checker rejects unknown
+fields, malformed IDs, duplicate JSON keys, and conflicting telemetry
+declarations. Keep actual team profiles local if they describe your environment.
+
 ## Techniques
 
 Techniques are the main ATT&CK behaviors explored by the tool. You can search for
