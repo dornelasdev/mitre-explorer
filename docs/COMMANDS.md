@@ -162,6 +162,28 @@ IDs are normalized and listed once in sorted order. The checker rejects unknown
 fields, malformed IDs, duplicate JSON keys, and conflicting telemetry
 declarations. Keep actual team profiles local if they describe your environment.
 
+### Trace Snapshot Impact
+
+```bash
+go run . triage --profile internal/scope/testdata/enterprise-profile.json \
+  --from internal/attack/testdata/impact-before.json \
+  --to internal/attack/testdata/impact-after.json --plain
+```
+
+`triage` uses the profile's watched techniques and analytics to trace explicit
+technique, detection strategy, analytic, and data component links. It looks at
+both snapshots, so it can identify a removed link along the old path even when
+that link no longer exists in the newer snapshot. A path can start or end partway
+through the chain when there is no further explicit link. Only resolved links
+between active objects are followed; matching references and watches do not
+repeat a path.
+
+Added and removed paths list the links that changed. Paths that persist in both
+snapshots can also list changed object fields or detection mapping evidence.
+This is offline metadata analysis, not a check of deployed detections or
+declared telemetry availability. The profile and both raw snapshots must match
+the selected matrix. `compare` is unchanged.
+
 ## Techniques
 
 Techniques are the main ATT&CK behaviors explored by the tool. You can search for

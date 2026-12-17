@@ -1,0 +1,20 @@
+{
+  "type": "bundle",
+  "objects": [
+    {"type":"x-mitre-matrix","x_mitre_domains":["enterprise-attack"]},
+    {"type":"attack-pattern","id":"attack-pattern--watched","name":"Watched technique","external_references":[{"source_name":"mitre-attack","external_id":"T1001.001"}]},
+    {"type":"attack-pattern","id":"attack-pattern--stable","name":"Stable technique","external_references":[{"source_name":"mitre-attack","external_id":"T1003"}]},
+    {"type":"attack-pattern","id":"attack-pattern--outside","name":"Unwatched technique","external_references":[{"source_name":"mitre-attack","external_id":"T1002"}]},
+    {"type":"x-mitre-detection-strategy","id":"x-mitre-detection-strategy--watched","name":"Watched strategy","external_references":[{"source_name":"mitre-attack","external_id":"DET1001"}],"x_mitre_analytic_refs":["x-mitre-analytic--watched"]},
+    {"type":"x-mitre-detection-strategy","id":"x-mitre-detection-strategy--stable","name":"Stable strategy","external_references":[{"source_name":"mitre-attack","external_id":"DET1003"}],"x_mitre_analytic_refs":["x-mitre-analytic--stable"]},
+    {"type":"x-mitre-detection-strategy","id":"x-mitre-detection-strategy--outside","name":"Unwatched strategy","external_references":[{"source_name":"mitre-attack","external_id":"DET1002"}]},
+    {"type":"x-mitre-analytic","id":"x-mitre-analytic--watched","name":"Watched analytic","external_references":[{"source_name":"mitre-attack","external_id":"AN1001"}],"x_mitre_log_source_references":[{"x_mitre_data_component_ref":"x-mitre-data-component--new"}]},
+    {"type":"x-mitre-analytic","id":"x-mitre-analytic--standalone","name":"Standalone analytic","external_references":[{"source_name":"mitre-attack","external_id":"AN1002"}],"x_mitre_log_source_references":[{"x_mitre_data_component_ref":"x-mitre-data-component--stable"}]},
+    {"type":"x-mitre-analytic","id":"x-mitre-analytic--stable","name":"Renamed analytic","external_references":[{"source_name":"mitre-attack","external_id":"AN1003"}],"x_mitre_log_source_references":[{"x_mitre_data_component_ref":"x-mitre-data-component--stable"}]},
+    {"type":"x-mitre-data-component","id":"x-mitre-data-component--new","name":"New component","external_references":[{"source_name":"mitre-attack","external_id":"DC1002"}]},
+    {"type":"x-mitre-data-component","id":"x-mitre-data-component--stable","name":"Stable component","external_references":[{"source_name":"mitre-attack","external_id":"DC1003"}]},
+    {"type":"relationship","id":"relationship--watched","relationship_type":"detects","source_ref":"x-mitre-detection-strategy--watched","target_ref":"attack-pattern--watched"},
+    {"type":"relationship","id":"relationship--stable","relationship_type":"detects","source_ref":"x-mitre-detection-strategy--stable","target_ref":"attack-pattern--stable","description":"Revised wording."},
+    {"type":"relationship","id":"relationship--outside","relationship_type":"detects","source_ref":"x-mitre-detection-strategy--outside","target_ref":"attack-pattern--outside"}
+  ]
+}

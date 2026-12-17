@@ -15,12 +15,9 @@ func (app *App) handleProfile(args []string) error {
 	if err := requireOperand(path, "profile file"); err != nil {
 		return err
 	}
-	profile, err := scope.LoadProfile(path)
+	profile, err := app.loadScopeProfile(path)
 	if err != nil {
-		return fmt.Errorf("load scope profile %q: %w", path, err)
-	}
-	if selected := app.activeMatrixName(); profile.Matrix != selected {
-		return invalidUsage("profile matrix %q does not match selected matrix %q", profile.Matrix, selected)
+		return err
 	}
 
 	fmt.Fprintln(app.out, app.title("Defensive Scope Profile"))
@@ -33,6 +30,17 @@ func (app *App) handleProfile(args []string) error {
 	}
 	fmt.Fprintln(app.out, "Availability is manually declared; unlisted components are unknown.")
 	return nil
+}
+
+func (app *App) loadScopeProfile(path string) (scope.Profile, error) {
+	profile, err := scope.LoadProfile(path)
+	if err != nil {
+		return scope.Profile{}, fmt.Errorf("load scope profile %q: %w", path, err)
+	}
+	if selected := app.activeMatrixName(); profile.Matrix != selected {
+		return scope.Profile{}, invalidUsage("profile matrix %q does not match selected matrix %q", profile.Matrix, selected)
+	}
+	return profile, nil
 }
 
 func (app *App) printProfileHelp() {

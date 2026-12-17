@@ -90,15 +90,26 @@ type snapshot struct {
 // CompareSnapshots reads and compares two local bundles for the selected ATT&CK
 // domain (for example, "enterprise-attack"). It does not use or write the cache.
 func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
+	before, after, err := readSnapshotPair(from, to, domain)
+	if err != nil {
+		return SnapshotDiff{}, err
+	}
+	return compareSnapshots(before, after), nil
+}
+
+func readSnapshotPair(from, to, domain string) (snapshot, snapshot, error) {
 	before, err := readSnapshot(from, domain)
 	if err != nil {
-		return SnapshotDiff{}, fmt.Errorf("from snapshot %q: %w", from, err)
+		return snapshot{}, snapshot{}, fmt.Errorf("from snapshot %q: %w", from, err)
 	}
 	after, err := readSnapshot(to, domain)
 	if err != nil {
-		return SnapshotDiff{}, fmt.Errorf("to snapshot %q: %w", to, err)
+		return snapshot{}, snapshot{}, fmt.Errorf("to snapshot %q: %w", to, err)
 	}
+	return before, after, nil
+}
 
+func compareSnapshots(before, after snapshot) SnapshotDiff {
 	diff := SnapshotDiff{FromVersion: before.version, ToVersion: after.version}
 	diff.AddedMappings, diff.RemovedMappings, diff.ChangedMappings = compareSnapshotMappings(before, after)
 	diff.UnresolvedReferences, diff.ResolvedReferences = compareSnapshotReferences(before.references, after.references)
@@ -124,7 +135,7 @@ func CompareSnapshots(from, to, domain string) (SnapshotDiff, error) {
 			return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.ID, b.ID))
 		})
 	}
-	return diff, nil
+	return diff
 }
 
 // Matching object kinds have the same normalized struct type. Use its cache

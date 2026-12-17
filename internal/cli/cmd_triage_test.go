@@ -1,0 +1,64 @@
+package cli
+
+import (
+	"bytes"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestTriageCommand(t *testing.T) {
+	fixtures := filepath.Join("..", "attack", "testdata")
+	from, to := filepath.Join(fixtures, "impact-before.json"), filepath.Join(fixtures, "impact-after.json")
+	profile := filepath.Join("..", "scope", "testdata", "enterprise-profile.json")
+	args := []string{"triage", "--profile", profile, "--from", from, "--to", to, "--plain"}
+	var out, diagnostics bytes.Buffer
+	app := NewWithStreams(nil, &out, &diagnostics)
+	app.matrix.CachePath = filepath.Join(t.TempDir(), "no-cache.json")
+	if code := app.Run(args, "test"); code != 0 || diagnostics.Len() != 0 {
+		t.Fatalf("exit %d: %s", code, &diagnostics)
+	}
+	report := out.String()
+	for _, want := range []string{
+		"Paths added: 2 | Removed: 1 | Changed: 1",
+		"Added Paths\n  AN1002 -> DC1003\n    Added link: AN1002 -> DC1003\n" +
+			"  T1001.001 -> DET1001 -> AN1001 -> DC1002\n    Added link: AN1001 -> DC1002",
+		"Removed Paths\n  T1001.001 -> DET1001 -> AN1001 -> DC1001\n    Removed link: AN1001 -> DC1001",
+		"Changed Paths\n  T1003 -> DET1003 -> AN1003 -> DC1003\n    AN1003 fields: name\n    detects mapping fields: description",
+	} {
+		if !strings.Contains(report, want) {
+			t.Errorf("missing %q:\n%s", want, report)
+		}
+	}
+	for _, absent := range []string{"T1002", "DET1002", "Revised wording", "unavailable"} {
+		if strings.Contains(report, absent) {
+			t.Errorf("unexpected %q:\n%s", absent, report)
+		}
+	}
+}
+
+func TestTriageCommandRejectsInvalidInputs(t *testing.T) {
+	fixtures := filepath.Join("..", "attack", "testdata")
+	fixture := filepath.Join(fixtures, "impact-before.json")
+	profile := filepath.Join("..", "scope", "testdata", "enterprise-profile.json")
+	for _, tc := range []struct {
+		name string
+		args []string
+		code int
+		want string
+	}{
+		{"missing option", []string{"triage", "--profile", profile, "--from", fixture}, 2, "triage requires --profile, --from, and --to"},
+		{"duplicate option", []string{"triage", "--from", fixture, "--from", fixture}, 2, "--from can only be used once"},
+		{"matrix mismatch", []string{"triage", "--profile", profile, "--from", fixture, "--to", fixture, "--matrix", "mobile"}, 2, `profile matrix "enterprise" does not match selected matrix "mobile"`},
+		{"missing snapshot", []string{"triage", "--profile", profile, "--from", fixture, "--to", filepath.Join(t.TempDir(), "missing.json")}, 1, "to snapshot "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out, diagnostics bytes.Buffer
+			app := NewWithStreams(nil, &out, &diagnostics)
+			code := app.Run(append([]string{"--plain"}, tc.args...), "test")
+			if code != tc.code || !strings.Contains(diagnostics.String(), tc.want) || strings.Contains(out.String(), "Paths added:") {
+				t.Fatalf("exit %d: %s\n%s", code, &diagnostics, &out)
+			}
+		})
+	}
+}

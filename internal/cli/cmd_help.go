@@ -25,6 +25,8 @@ func (app *App) handleHelp(args []string) error {
 		app.printCompareHelp()
 	case "profile":
 		app.printProfileHelp()
+	case "triage":
+		app.printTriageHelp()
 	case "export":
 		app.printExportHelp()
 	case "tui":
@@ -69,6 +71,7 @@ func (app *App) printGlobalHelp() {
 	fmt.Fprintln(app.out, "  status      Show cache and dataset status")
 	fmt.Fprintln(app.out, "  compare     Compare two local ATT&CK snapshots")
 	fmt.Fprintln(app.out, "  profile     Validate a local defensive scope profile")
+	fmt.Fprintln(app.out, "  triage      Trace changes on watched detection paths")
 	fmt.Fprintln(app.out, "  search      Search techniques and cached entities")
 	fmt.Fprintln(app.out, "  show        Show technique details")
 	fmt.Fprintln(app.out, "  list        List targets with pagination")

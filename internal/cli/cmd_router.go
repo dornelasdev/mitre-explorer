@@ -55,6 +55,8 @@ func (app *App) dispatchCommand(args []string) error {
 		return app.handleCompare(args)
 	case "profile":
 		return app.handleProfile(args)
+	case "triage":
+		return app.handleTriage(args)
 	case "export":
 		return app.handleExport(args)
 	case "help":
