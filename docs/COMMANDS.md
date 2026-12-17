@@ -180,9 +180,19 @@ repeat a path.
 
 Added and removed paths list the links that changed. Paths that persist in both
 snapshots can also list changed object fields or detection mapping evidence.
-This is offline metadata analysis, not a check of deployed detections or
-declared telemetry availability. The profile and both raw snapshots must match
-the selected matrix. `compare` is unchanged.
+
+- **Unresolved ATT&CK References** lists in-scope strategy-to-analytic and
+  analytic-to-component references with no active target in one or both
+  snapshots. This is a dataset observation, not a local telemetry gap.
+- **Local Telemetry Inventory** lists in-scope components that resolve in at
+  least one snapshot. It shows the profile's declared availability, or
+  `not inventoried (unknown)` when the component is unlisted.
+
+These observations are separate from the path counts. A component may resolve
+in the old snapshot and be declared available locally while its reference no
+longer resolves in the new snapshot. The command does not collect telemetry
+or verify that a detection is deployed or working. The profile and both raw
+snapshots must match the selected matrix. `compare` is unchanged.
 
 ## Techniques
 

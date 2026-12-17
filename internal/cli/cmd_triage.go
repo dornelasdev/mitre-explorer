@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"mitre-explorer/internal/attack"
+	"mitre-explorer/internal/scope"
 )
 
 func (app *App) handleTriage(args []string) error {
@@ -73,12 +74,53 @@ func (app *App) handleTriage(args []string) error {
 			}
 		}
 	}
+	app.printTriageContext(impact, profile.Telemetry)
 	return nil
+}
+
+func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []scope.TelemetryDeclaration) {
+	if len(impact.UnresolvedReferences) != 0 {
+		fmt.Fprintln(app.out, "\n"+app.title("Unresolved ATT&CK References"))
+		for _, ref := range impact.UnresolvedReferences {
+			fmt.Fprintf(app.out, "  %s -> [%s] %q", ref.SourceID, ref.TargetKind, ref.Reference)
+			if ref.TargetID != "" && ref.TargetID != ref.Reference {
+				fmt.Fprintf(app.out, " (%s in other snapshot)", ref.TargetID)
+			}
+			fmt.Fprintf(app.out, ": unresolved in %s\n", triageSnapshotSides(ref.SnapshotPresence))
+		}
+	}
+	if len(impact.ResolvedComponents) != 0 {
+		fmt.Fprintln(app.out, "\n"+app.title("Local Telemetry Inventory"))
+		inventory := make(map[string]string, len(declarations))
+		for _, entry := range declarations {
+			inventory[entry.ComponentID] = entry.Status
+		}
+		for _, component := range impact.ResolvedComponents {
+			status := "not inventoried (unknown)"
+			if value, found := inventory[strings.ToUpper(strings.TrimSpace(component.ID))]; found {
+				status = "declared " + value
+			}
+			fmt.Fprintf(app.out, "  %s (resolved in %s): %s\n", component.ID, triageSnapshotSides(component.SnapshotPresence), status)
+		}
+	}
+	fmt.Fprintln(app.out, "\nTelemetry declarations are not proof of working detection coverage.")
+}
+
+func triageSnapshotSides(presence attack.SnapshotPresence) string {
+	switch {
+	case presence.Before && presence.After:
+		return "both snapshots"
+	case presence.Before:
+		return "the from snapshot"
+	default:
+		return "the to snapshot"
+	}
 }
 
 func (app *App) printTriageHelp() {
 	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--matrix <matrix>] [--plain]")
 	fmt.Fprintln(app.out, "Traces explicit detection paths involving watched techniques or analytics in two local bundles.")
 	fmt.Fprintln(app.out, "The profile and both bundles must match the selected matrix.")
-	fmt.Fprintln(app.out, "Reads no cache or telemetry and does not infer deployed coverage.")
+	fmt.Fprintln(app.out, "Separates unresolved references from declared and unknown local telemetry availability.")
+	fmt.Fprintln(app.out, "Reads no cache or live telemetry and does not infer deployed coverage.")
 }

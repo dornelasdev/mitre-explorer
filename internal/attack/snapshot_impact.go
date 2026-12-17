@@ -7,11 +7,13 @@ import (
 
 // SnapshotImpact lists changes to explicit detection paths in a watched scope.
 type SnapshotImpact struct {
-	FromVersion string
-	ToVersion   string
-	Added       []DetectionPath
-	Removed     []DetectionPath
-	Changed     []DetectionPath
+	FromVersion          string
+	ToVersion            string
+	Added                []DetectionPath
+	Removed              []DetectionPath
+	Changed              []DetectionPath
+	UnresolvedReferences []ScopedSnapshotReference
+	ResolvedComponents   []ScopedSnapshotComponent
 }
 
 type DetectionPath struct {
@@ -64,6 +66,7 @@ func CompareDetectionImpact(from, to, domain string, techniques, analytics []str
 	oldGraph, newGraph := snapshotDetectionGraph(before), snapshotDetectionGraph(after)
 	oldPaths, newPaths := oldGraph.watchedPaths(watched), newGraph.watchedPaths(watched)
 	impact := SnapshotImpact{FromVersion: diff.FromVersion, ToVersion: diff.ToVersion}
+	impact.UnresolvedReferences, impact.ResolvedComponents = snapshotImpactContext(before, after, oldGraph, newGraph, watched)
 	for _, path := range newPaths {
 		if links := oldGraph.missingLinks(path, after); len(links) != 0 {
 			row := path.display(after)

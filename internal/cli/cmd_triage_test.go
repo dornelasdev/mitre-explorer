@@ -25,12 +25,20 @@ func TestTriageCommand(t *testing.T) {
 			"  T1001.001 -> DET1001 -> AN1001 -> DC1002\n    Added link: AN1001 -> DC1002",
 		"Removed Paths\n  T1001.001 -> DET1001 -> AN1001 -> DC1001\n    Removed link: AN1001 -> DC1001",
 		"Changed Paths\n  T1003 -> DET1003 -> AN1003 -> DC1003\n    AN1003 fields: name\n    detects mapping fields: description",
+		"Unresolved ATT&CK References\n" +
+			"  AN1001 -> [data-component] \"x-mitre-data-component--old\" (DC1001 in other snapshot): unresolved in the to snapshot\n" +
+			"  DET1003 -> [analytic] \"x-mitre-analytic--missing\": unresolved in both snapshots",
+		"Local Telemetry Inventory\n" +
+			"  DC1001 (resolved in the from snapshot): declared available\n" +
+			"  DC1002 (resolved in the to snapshot): declared unavailable\n" +
+			"  DC1003 (resolved in both snapshots): not inventoried (unknown)",
+		"Telemetry declarations are not proof of working detection coverage.",
 	} {
 		if !strings.Contains(report, want) {
 			t.Errorf("missing %q:\n%s", want, report)
 		}
 	}
-	for _, absent := range []string{"T1002", "DET1002", "Revised wording", "unavailable"} {
+	for _, absent := range []string{"T1002", "DET1002", "x-mitre-analytic--unwatched", "Revised wording"} {
 		if strings.Contains(report, absent) {
 			t.Errorf("unexpected %q:\n%s", absent, report)
 		}
