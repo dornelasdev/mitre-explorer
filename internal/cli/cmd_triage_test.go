@@ -43,6 +43,31 @@ func TestTriageCommand(t *testing.T) {
 			t.Errorf("unexpected %q:\n%s", absent, report)
 		}
 	}
+	if strings.Contains(report, "Defensive Review Queue") {
+		t.Fatal("queue must be opt-in")
+	}
+	out.Reset()
+	if code := app.Run(append(args, "--queue"), "test"); code != 0 || diagnostics.Len() != 0 {
+		t.Fatalf("queue exit %d: %s", code, &diagnostics)
+	}
+	queued := out.String()
+	if !strings.HasPrefix(queued, report) {
+		t.Fatal("--queue changed the original report")
+	}
+	for _, want := range []string{
+		"Defensive Review Queue\nFindings: 8",
+		"[review first] unresolved-reference",
+		"[review] telemetry-unavailable",
+		"[informational] telemetry-unknown",
+		"Evidence: AN1003 name: \"Original analytic\" -> \"Renamed analytic\"",
+	} {
+		if !strings.Contains(queued, want) {
+			t.Errorf("missing %q:\n%s", want, queued)
+		}
+	}
+	if strings.Index(queued, "[review first] unresolved-reference") >= strings.Index(queued, "[informational] changed-path") {
+		t.Error("broken reference did not precede the rename")
+	}
 }
 
 func TestTriageCommandRejectsInvalidInputs(t *testing.T) {

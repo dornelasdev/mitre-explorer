@@ -5,14 +5,22 @@ import (
 	"strings"
 
 	"mitre-explorer/internal/attack"
+	"mitre-explorer/internal/review"
 	"mitre-explorer/internal/scope"
 )
 
 func (app *App) handleTriage(args []string) error {
 	var profilePath, from, to string
+	var queue bool
 	for i := 1; i < len(args); i++ {
 		var option *string
 		switch args[i] {
+		case "--queue":
+			if queue {
+				return invalidUsage("--queue can only be used once")
+			}
+			queue = true
+			continue
 		case "--profile":
 			option = &profilePath
 		case "--from":
@@ -75,7 +83,22 @@ func (app *App) handleTriage(args []string) error {
 		}
 	}
 	app.printTriageContext(impact, profile.Telemetry)
+	if queue {
+		app.printReviewQueue(review.Queue(impact, profile.Telemetry))
+	}
 	return nil
+}
+
+func (app *App) printReviewQueue(queue []review.Finding) {
+	fmt.Fprintln(app.out, "\n"+app.title("Defensive Review Queue"))
+	fmt.Fprintf(app.out, "Findings: %d\n", len(queue))
+	for _, finding := range queue {
+		fmt.Fprintf(app.out, "  [%s] %s: %s\n", finding.Priority, finding.Kind, finding.Reason)
+		fmt.Fprintf(app.out, "    Subject: %q\n", strings.Join(finding.Subject, " -> "))
+		for _, evidence := range finding.Evidence {
+			fmt.Fprintln(app.out, "    Evidence: "+evidence)
+		}
+	}
 }
 
 func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []scope.TelemetryDeclaration) {
@@ -86,7 +109,7 @@ func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []
 			if ref.TargetID != "" && ref.TargetID != ref.Reference {
 				fmt.Fprintf(app.out, " (%s in other snapshot)", ref.TargetID)
 			}
-			fmt.Fprintf(app.out, ": unresolved in %s\n", triageSnapshotSides(ref.SnapshotPresence))
+			fmt.Fprintf(app.out, ": unresolved in %s\n", review.SnapshotSides(ref.SnapshotPresence))
 		}
 	}
 	if len(impact.ResolvedComponents) != 0 {
@@ -100,27 +123,17 @@ func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []
 			if value, found := inventory[strings.ToUpper(strings.TrimSpace(component.ID))]; found {
 				status = "declared " + value
 			}
-			fmt.Fprintf(app.out, "  %s (resolved in %s): %s\n", component.ID, triageSnapshotSides(component.SnapshotPresence), status)
+			fmt.Fprintf(app.out, "  %s (resolved in %s): %s\n", component.ID, review.SnapshotSides(component.SnapshotPresence), status)
 		}
 	}
 	fmt.Fprintln(app.out, "\nTelemetry declarations are not proof of working detection coverage.")
 }
 
-func triageSnapshotSides(presence attack.SnapshotPresence) string {
-	switch {
-	case presence.Before && presence.After:
-		return "both snapshots"
-	case presence.Before:
-		return "the from snapshot"
-	default:
-		return "the to snapshot"
-	}
-}
-
 func (app *App) printTriageHelp() {
-	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--matrix <matrix>] [--plain]")
+	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--queue] [--matrix <matrix>] [--plain]")
 	fmt.Fprintln(app.out, "Traces explicit detection paths involving watched techniques or analytics in two local bundles.")
 	fmt.Fprintln(app.out, "The profile and both bundles must match the selected matrix.")
 	fmt.Fprintln(app.out, "Separates unresolved references from declared and unknown local telemetry availability.")
+	fmt.Fprintln(app.out, "--queue adds an evidence-linked defensive review queue.")
 	fmt.Fprintln(app.out, "Reads no cache or live telemetry and does not infer deployed coverage.")
 }

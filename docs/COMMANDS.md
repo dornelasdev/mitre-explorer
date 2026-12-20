@@ -194,6 +194,14 @@ longer resolves in the new snapshot. The command does not collect telemetry
 or verify that a detection is deployed or working. The profile and both raw
 snapshots must match the selected matrix. `compare` is unchanged.
 
+Add `--queue` to the same `triage` command for a defensive review queue.
+Removed links and references unresolved in the newer snapshot are marked
+`review first`. Added links and telemetry declared unavailable are marked
+`review`. Persistent field or evidence edits, unknown inventory, and
+references unresolved only in the older snapshot are informational. Each row
+shows its subject and supporting snapshot or profile evidence. Priorities
+order analyst review; they are not severity or coverage scores.
+
 ## Techniques
 
 Techniques are the main ATT&CK behaviors explored by the tool. You can search for
