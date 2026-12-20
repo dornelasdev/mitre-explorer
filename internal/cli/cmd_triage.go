@@ -10,7 +10,7 @@ import (
 )
 
 func (app *App) handleTriage(args []string) error {
-	var profilePath, from, to string
+	var profilePath, from, to, reviews string
 	var queue bool
 	for i := 1; i < len(args); i++ {
 		var option *string
@@ -27,6 +27,8 @@ func (app *App) handleTriage(args []string) error {
 			option = &from
 		case "--to":
 			option = &to
+		case "--reviews":
+			option = &reviews
 		default:
 			return invalidUsage("unknown triage option: %s", args[i])
 		}
@@ -46,6 +48,14 @@ func (app *App) handleTriage(args []string) error {
 	profile, err := app.loadScopeProfile(profilePath)
 	if err != nil {
 		return err
+	}
+	var records map[string]review.Record
+	if reviews != "" {
+		records, err = review.LoadRecords(reviews)
+		if err != nil {
+			return fmt.Errorf("load triage reviews %q: %w", reviews, err)
+		}
+		queue = true
 	}
 	impact, err := attack.CompareDetectionImpact(from, to, profile.Matrix+"-attack", profile.Techniques, profile.Analytics)
 	if err != nil {
@@ -84,12 +94,12 @@ func (app *App) handleTriage(args []string) error {
 	}
 	app.printTriageContext(impact, profile.Telemetry)
 	if queue {
-		app.printReviewQueue(review.Queue(impact, profile.Telemetry))
+		app.printReviewQueue(profile.Matrix, review.Queue(impact, profile.Telemetry), records)
 	}
 	return nil
 }
 
-func (app *App) printReviewQueue(queue []review.Finding) {
+func (app *App) printReviewQueue(matrix string, queue []review.Finding, records map[string]review.Record) {
 	fmt.Fprintln(app.out, "\n"+app.title("Defensive Review Queue"))
 	fmt.Fprintf(app.out, "Findings: %d\n", len(queue))
 	for _, finding := range queue {
@@ -97,6 +107,19 @@ func (app *App) printReviewQueue(queue []review.Finding) {
 		fmt.Fprintf(app.out, "    Subject: %q\n", strings.Join(finding.Subject, " -> "))
 		for _, evidence := range finding.Evidence {
 			fmt.Fprintln(app.out, "    Evidence: "+evidence)
+		}
+		id, revision := finding.TrackingKeys(matrix)
+		fmt.Fprintf(app.out, "    Finding ID: %s\n    Evidence revision: %s\n", id, revision)
+		if record, found := records[id]; found {
+			fmt.Fprintf(app.out, "    Review: %s (owner: %q)\n", record.Status, record.Owner)
+			if record.Evidence != revision {
+				fmt.Fprintln(app.out, "    Needs re-review: evidence changed since the saved review.")
+			}
+			if record.Note != "" {
+				fmt.Fprintf(app.out, "    Note: %q\n", record.Note)
+			}
+		} else if records != nil {
+			fmt.Fprintln(app.out, "    Review: untracked")
 		}
 	}
 }
@@ -130,10 +153,11 @@ func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []
 }
 
 func (app *App) printTriageHelp() {
-	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--queue] [--matrix <matrix>] [--plain]")
+	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--queue] [--reviews <file>] [--matrix <matrix>] [--plain]")
 	fmt.Fprintln(app.out, "Traces explicit detection paths involving watched techniques or analytics in two local bundles.")
 	fmt.Fprintln(app.out, "The profile and both bundles must match the selected matrix.")
 	fmt.Fprintln(app.out, "Separates unresolved references from declared and unknown local telemetry availability.")
 	fmt.Fprintln(app.out, "--queue adds an evidence-linked defensive review queue.")
+	fmt.Fprintln(app.out, "--reviews reads local review records and flags changed evidence without writing the file.")
 	fmt.Fprintln(app.out, "Reads no cache or live telemetry and does not infer deployed coverage.")
 }

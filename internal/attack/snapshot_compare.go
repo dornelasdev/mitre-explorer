@@ -147,15 +147,18 @@ func snapshotChangedFields(before, after any) []string {
 		if reflect.DeepEqual(old.Field(i).Interface(), next.Field(i).Interface()) {
 			continue
 		}
-		field := old.Type().Field(i)
-		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
-		if name == "" || name == "-" {
-			name = field.Name
-		}
-		changed = append(changed, name)
+		changed = append(changed, snapshotFieldLabel(old.Type().Field(i)))
 	}
 	slices.Sort(changed)
 	return changed
+}
+
+func snapshotFieldLabel(field reflect.StructField) string {
+	name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+	if name == "" || name == "-" {
+		return field.Name
+	}
+	return name
 }
 
 func readSnapshot(path, domain string) (snapshot, error) {

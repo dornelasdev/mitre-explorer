@@ -202,6 +202,33 @@ references unresolved only in the older snapshot are informational. Each row
 shows its subject and supporting snapshot or profile evidence. Priorities
 order analyst review; they are not severity or coverage scores.
 
+#### Keep Local Review Notes
+
+Each queue row prints a finding ID and evidence revision. To keep an assignment
+or review, put those two values in a local JSON file alongside the owner and
+status:
+
+```json
+[
+  {
+    "id": "<Finding ID>",
+    "evidence": "<Evidence revision>",
+    "owner": "Analyst",
+    "status": "reviewed",
+    "note": "Checked the snapshot metadata."
+  }
+]
+```
+
+Replace the placeholders with the values printed by `--queue`. Run the same
+command with `--reviews reviews.json` (which includes the queue). Allowed
+statuses are `open`, `in-progress`, and `reviewed`; `note` is optional.
+Rename or reorder snapshot inputs without losing an assignment. If the
+supporting evidence changes, the same finding displays its saved owner and
+status plus **Needs re-review**. After reviewing it again, update the stored
+revision. Records absent from the current queue stay in the local file.
+The CLI never writes or uploads the review file.
+
 ## Techniques
 
 Techniques are the main ATT&CK behaviors explored by the tool. You can search for

@@ -36,6 +36,7 @@ type Finding struct {
 	Subject  []string
 	Reason   string
 	Evidence []string
+	revision string
 }
 
 // Queue ranks review work, not detection effectiveness or operational severity.
@@ -50,8 +51,8 @@ func Queue(impact attack.SnapshotImpact, declarations []scope.TelemetryDeclarati
 		if ref.TargetID != "" && ref.TargetID != ref.Reference {
 			evidence = append(evidence, fmt.Sprintf("Target ID in the other snapshot: %s", ref.TargetID))
 		}
-		queue = append(queue, Finding{priority, "unresolved-reference", []string{ref.SourceID, ref.TargetKind, ref.Reference},
-			"ATT&CK reference has no active target in the indicated snapshot", evidence})
+		queue = append(queue, Finding{Priority: priority, Kind: "unresolved-reference", Subject: []string{ref.SourceID, ref.TargetKind, ref.Reference},
+			Reason: "ATT&CK reference has no active target in the indicated snapshot", Evidence: evidence})
 	}
 	inventory := make(map[string]string, len(declarations))
 	for _, entry := range declarations {
@@ -62,11 +63,11 @@ func Queue(impact attack.SnapshotImpact, declarations []scope.TelemetryDeclarati
 		evidence := []string{fmt.Sprintf("%s resolves in %s", component.ID, SnapshotSides(component.SnapshotPresence))}
 		switch status {
 		case "unavailable":
-			queue = append(queue, Finding{Review, "telemetry-unavailable", []string{component.ID},
-				"Telemetry declared unavailable in the local profile", evidence})
+			queue = append(queue, Finding{Priority: Review, Kind: "telemetry-unavailable", Subject: []string{component.ID},
+				Reason: "Telemetry declared unavailable in the local profile", Evidence: evidence})
 		case "":
-			queue = append(queue, Finding{Informational, "telemetry-unknown", []string{component.ID},
-				"Telemetry not inventoried (unknown)", evidence})
+			queue = append(queue, Finding{Priority: Informational, Kind: "telemetry-unknown", Subject: []string{component.ID},
+				Reason: "Telemetry not inventoried (unknown)", Evidence: evidence})
 		}
 	}
 	for _, section := range []struct {
@@ -88,7 +89,7 @@ func Queue(impact attack.SnapshotImpact, declarations []scope.TelemetryDeclarati
 	}
 	for _, path := range impact.Changed {
 		finding := Finding{Priority: Informational, Kind: "changed-path", Subject: path.IDs,
-			Reason: "Path still resolves; object fields or mapping evidence changed"}
+			Reason: "Path still resolves; object fields or mapping evidence changed", revision: path.EvidenceRevision}
 		for _, change := range path.ObjectChanges {
 			finding.Evidence = append(finding.Evidence, fmt.Sprintf("%s fields: %s", change.ID, strings.Join(change.ChangedFields, ", ")))
 			if change.BeforeName != change.AfterName {

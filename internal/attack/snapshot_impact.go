@@ -2,6 +2,7 @@ package attack
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 )
 
@@ -21,6 +22,8 @@ type DetectionPath struct {
 	ChangedLinks  []DetectionLink
 	ObjectChanges []SnapshotChange
 	MappingChange *SnapshotMappingChange
+	// EvidenceRevision records changed values without exposing their contents.
+	EvidenceRevision string
 }
 
 type DetectionLink struct {
@@ -85,6 +88,10 @@ func CompareDetectionImpact(from, to, domain string, techniques, analytics []str
 				row.ObjectChanges = changes
 				if changed {
 					row.MappingChange = &mapping
+				}
+				row.EvidenceRevision, err = pathEvidenceRevision(before, after, path, row)
+				if err != nil {
+					return SnapshotImpact{}, fmt.Errorf("encode detection path evidence: %w", err)
 				}
 				impact.Changed = append(impact.Changed, row)
 			}
