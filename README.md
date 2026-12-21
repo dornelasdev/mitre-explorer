@@ -191,7 +191,7 @@ expanded ATT&CK coverage, and handling for unresolved references found during th
 v20.0 compatibility check. Older caches still load; an offline rebuild makes the
 newly supported fields available.
 
-See the [v1.3.0 release notes](docs/RELEASE_NOTES.md) for changes since v1.2.0.
+See the [release notes](docs/RELEASE_NOTES.md) for changes through `v1.4.0`.
 
 ## ATT&CK Data And Trademarks
 

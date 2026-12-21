@@ -1,5 +1,31 @@
 # Release Notes
 
+## v1.4.0
+
+Changes since `v1.3.0`. The source banner is `v1.4`; the release tag uses
+`v1.4.0`.
+
+### Offline Defensive Triage
+
+- Use `profile check` to validate a local watch list of techniques and analytics
+  for one matrix, with optional analyst-declared telemetry availability.
+- Use `triage` to trace explicit detection paths in two snapshots. It shows
+  added and removed links as well as field and mapping-evidence changes on
+  persistent paths. Unresolved ATT&CK references are distinct from telemetry
+  declared unavailable and telemetry not inventoried.
+- Add `--queue` for evidence-linked review priorities. Broken or removed links
+  come before edits such as renames. Priorities order analyst review; they are
+  not severity scores or proof that a detection is deployed or effective.
+- Add `--reviews <file>` to display saved owners, statuses, and notes. Finding
+  IDs do not depend on snapshot filenames. Changed evidence flags a finding
+  for re-review without overwriting the saved record.
+
+The workflow is opt-in and reads only local profiles, review records, and
+same-matrix STIX snapshots. It does not collect telemetry or modify the cache.
+Existing `compare` behavior and dependency declarations are unchanged. See
+the [command guide](COMMANDS.md#defensive-scope-profiles) for a synthetic
+offline example.
+
 ## v1.3.0
 
 Changes since `v1.2.0`. The source banner is `v1.3`, following the project's
