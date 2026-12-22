@@ -103,6 +103,7 @@ go run . list assets --matrix ics
 | `status` | Inspect cache metadata, object counts, tactics, and unresolved detection references. |
 | `compare` | Compare two local snapshots of the same matrix and optionally save a Markdown report. |
 | `profile check` | Validate a local defensive watch list and manually declared telemetry inventory. |
+| `profile baseline` | List explicit detection paths for a saved watch list in one local snapshot. |
 | `triage` | Trace changed detection paths from a saved watch list across two local snapshots. |
 | `search` | Search techniques or another cached ATT&CK object type. |
 | `show` | Display a technique, its detection notes, or its direct mappings and procedure examples. |

@@ -8,8 +8,11 @@ import (
 )
 
 func (app *App) handleProfile(args []string) error {
+	if len(args) > 1 && args[1] == "baseline" {
+		return app.handleProfileBaseline(args)
+	}
 	if len(args) != 3 || args[1] != "check" {
-		return invalidUsage("profile requires check <file>")
+		return invalidUsage("profile requires check <file> or baseline <file> --snapshot <bundle>")
 	}
 	path := args[2]
 	if err := requireOperand(path, "profile file"); err != nil {
@@ -45,7 +48,9 @@ func (app *App) loadScopeProfile(path string) (scope.Profile, error) {
 
 func (app *App) printProfileHelp() {
 	app.printCommandHint("Usage: ", "profile check <file> [--matrix enterprise|mobile|ics] [--plain]")
+	app.printCommandHint("       ", "profile baseline <file> --snapshot <bundle> [--matrix enterprise|mobile|ics] [--plain]")
 	fmt.Fprintln(app.out, "Validates and summarizes a local defensive scope profile without opening a dataset or cache.")
+	fmt.Fprintln(app.out, "The baseline subcommand shows explicit detection paths from one local STIX bundle.")
 	fmt.Fprintln(app.out, "The profile matrix must match the selected matrix.")
 	fmt.Fprintln(app.out, "Telemetry declarations are not measurements of deployed coverage.")
 }

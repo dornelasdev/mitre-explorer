@@ -44,13 +44,7 @@ func CompareDetectionImpact(from, to, domain string, techniques, analytics []str
 	if err != nil {
 		return SnapshotImpact{}, err
 	}
-	watched := make(map[snapshotKey]struct{}, len(techniques)+len(analytics))
-	for _, id := range techniques {
-		watched[snapshotObjectKey("technique", id)] = struct{}{}
-	}
-	for _, id := range analytics {
-		watched[snapshotObjectKey("analytic", id)] = struct{}{}
-	}
+	watched := detectionWatchSet(techniques, analytics)
 	diff := compareSnapshots(before, after)
 	changedObjects := make(map[snapshotKey]SnapshotChange, len(diff.Changed))
 	for _, change := range diff.Changed {
@@ -105,6 +99,17 @@ func CompareDetectionImpact(from, to, domain string, techniques, analytics []str
 		}
 	}
 	return impact, nil
+}
+
+func detectionWatchSet(techniques, analytics []string) map[snapshotKey]struct{} {
+	watched := make(map[snapshotKey]struct{}, len(techniques)+len(analytics))
+	for _, id := range techniques {
+		watched[snapshotObjectKey("technique", id)] = struct{}{}
+	}
+	for _, id := range analytics {
+		watched[snapshotObjectKey("analytic", id)] = struct{}{}
+	}
+	return watched
 }
 
 func snapshotDetectionGraph(s snapshot) detectionGraph {

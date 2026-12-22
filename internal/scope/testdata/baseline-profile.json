@@ -1,0 +1,5 @@
+{
+  "matrix": "enterprise",
+  "techniques": ["T1001.001", "T9999"],
+  "analytics": ["AN1001", "AN1002"]
+}

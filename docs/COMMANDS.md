@@ -162,6 +162,20 @@ IDs are normalized and listed once in sorted order. The checker rejects unknown
 fields, malformed IDs, duplicate JSON keys, and conflicting telemetry
 declarations. Keep actual team profiles local if they describe your environment.
 
+### Browse A Dependency Baseline
+
+```bash
+go run . profile baseline internal/scope/testdata/baseline-profile.json \
+  --snapshot internal/attack/testdata/impact-before.json --plain
+```
+
+List explicit technique, strategy, analytic, and data component paths from one
+same-matrix STIX bundle. Paths may be partial when no further resolved link
+exists. Overlapping watches and duplicate references do not repeat paths. The
+watch summary distinguishes a missing object from an object with no linked
+path. No dataset comparison or cache is required, and the paths do not
+establish that a detection is deployed or working.
+
 ### Trace Snapshot Impact
 
 ```bash

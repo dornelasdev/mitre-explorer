@@ -1,5 +1,11 @@
 # Release Notes
 
+## Unreleased
+
+- Add `profile baseline` to browse explicit detection paths for a defensive
+  scope in one snapshot, distinguishing missing watched IDs from present
+  objects without linked paths.
+
 ## v1.4.0
 
 Changes since `v1.3.0`. The source banner is `v1.4`; the release tag uses
