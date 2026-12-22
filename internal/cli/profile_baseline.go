@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"mitre-explorer/internal/attack"
+	"mitre-explorer/internal/scope"
 )
 
 func (app *App) handleProfileBaseline(args []string) error {
@@ -45,6 +46,25 @@ func (app *App) handleProfileBaseline(args []string) error {
 	for _, path := range baseline.Paths {
 		fmt.Fprintln(app.out, "  "+strings.Join(path, " -> "))
 	}
+	app.printBaselineTelemetry(baseline.LogSources, profile)
 	fmt.Fprintln(app.out, "\nATT&CK mappings are not proof of working detection coverage.")
 	return nil
+}
+
+func (app *App) printBaselineTelemetry(sources []attack.BaselineLogSource, profile scope.Profile) {
+	if len(sources) == 0 {
+		return
+	}
+	inventory := profile.TelemetrySourceInventory()
+	fmt.Fprintln(app.out, "\nSource/Channel Telemetry")
+	for _, source := range sources {
+		key := scope.NewTelemetrySourceKey(source.ComponentID, source.Source, source.Channel)
+		status := "not inventoried (unknown)"
+		if key.Source == "" || key.Channel == "" {
+			status = "source or channel not specified (unknown)"
+		} else if declaration, found := inventory[key]; found {
+			status = "declared " + declaration
+		}
+		fmt.Fprintf(app.out, "  %s -> %s / %q / %q: %s\n", source.AnalyticID, source.ComponentID, source.Source, source.Channel, status)
+	}
 }

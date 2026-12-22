@@ -176,6 +176,28 @@ watch summary distinguishes a missing object from an object with no linked
 path. No dataset comparison or cache is required, and the paths do not
 establish that a detection is deployed or working.
 
+Profiles can optionally declare availability for an exact component, source,
+and channel tuple under `telemetry_sources`:
+
+```json
+"telemetry_sources": [
+  {"component": "DC1001", "source": "Fixture Source", "channel": "Primary", "status": "available"}
+]
+```
+
+All three identifiers are required. Matches ignore case and surrounding spaces.
+Identical declarations collapse into one; conflicting declarations are rejected.
+`profile check` lists the declarations. The baseline uses them for resolved
+log-source references on watched paths. A missing source or channel in ATT&CK,
+or a tuple not declared in the profile, is reported as unknown even when
+`telemetry` declares that component available. Existing component-only profiles
+still work. Triage continues to report its component-level inventory separately.
+
+```bash
+go run . profile baseline internal/scope/testdata/channel-profile.json \
+  --snapshot internal/attack/testdata/baseline-channels.json --plain
+```
+
 ### Trace Snapshot Impact
 
 ```bash

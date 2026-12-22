@@ -23,6 +23,10 @@ func TestSnapshotDetectionBaseline(t *testing.T) {
 			{ID: "T9999", Kind: "technique"},
 		},
 		Paths: [][]string{{"T1001.001", "DET1001", "AN1001", "DC1001"}},
+		LogSources: []BaselineLogSource{
+			{AnalyticID: "AN1001", ComponentID: "DC1001"},
+			{AnalyticID: "AN1001", ComponentID: "DC1001", Source: "Second reference"},
+		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("baseline = %+v; want %+v", got, want)

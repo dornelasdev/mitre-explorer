@@ -15,10 +15,11 @@ import (
 const maxProfileBytes = 256 * 1024
 
 type Profile struct {
-	Matrix     string
-	Techniques []string
-	Analytics  []string
-	Telemetry  []TelemetryDeclaration
+	Matrix           string
+	Techniques       []string
+	Analytics        []string
+	Telemetry        []TelemetryDeclaration
+	TelemetrySources []TelemetrySourceDeclaration
 }
 
 // TelemetryDeclaration is supplied by the analyst, not verified by the explorer.
@@ -74,6 +75,8 @@ func parseProfile(data []byte) (Profile, error) {
 			profile.Analytics, err = parseWatchIDs(raw, "analytics", analyticID)
 		case "telemetry":
 			profile.Telemetry, err = parseTelemetry(raw)
+		case "telemetry_sources":
+			profile.TelemetrySources, err = parseTelemetrySources(raw)
 		default:
 			return fmt.Errorf("unknown profile field %q", key)
 		}

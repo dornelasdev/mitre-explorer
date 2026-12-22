@@ -1,0 +1,9 @@
+{
+  "matrix": "enterprise",
+  "analytics": ["AN1001"],
+  "telemetry": {"DC1001": "available"},
+  "telemetry_sources": [
+    {"component": "DC1001", "source": "Fixture Source", "channel": "Primary", "status": "available"},
+    {"component": "DC1001", "source": "Fixture Source", "channel": "Disabled", "status": "unavailable"}
+  ]
+}

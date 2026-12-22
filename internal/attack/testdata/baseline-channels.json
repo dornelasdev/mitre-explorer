@@ -1,0 +1,21 @@
+{
+  "type": "bundle",
+  "objects": [
+    {"type":"x-mitre-matrix","x_mitre_domains":["enterprise-attack"]},
+    {"type":"x-mitre-data-component","id":"x-mitre-data-component--fixture","name":"Fixture component","external_references":[{"source_name":"mitre-attack","external_id":"DC1001"}]},
+    {
+      "type": "x-mitre-analytic",
+      "id": "x-mitre-analytic--fixture",
+      "name": "Fixture analytic",
+      "external_references": [{"source_name": "mitre-attack", "external_id": "AN1001"}],
+      "x_mitre_log_source_references": [
+        {"x_mitre_data_component_ref":"x-mitre-data-component--fixture","name":"Fixture Source","channel":"Primary"},
+        {"x_mitre_data_component_ref":"x-mitre-data-component--fixture","name":"fixture source","channel":"primary"},
+        {"x_mitre_data_component_ref":"x-mitre-data-component--fixture","name":"Fixture Source","channel":"Disabled"},
+        {"x_mitre_data_component_ref":"x-mitre-data-component--fixture","name":"Fixture Source","channel":"Secondary"},
+        {"x_mitre_data_component_ref":"x-mitre-data-component--fixture","name":"Fixture Source"},
+        {"x_mitre_data_component_ref":"x-mitre-data-component--fixture","name":"Other Source","channel":"Primary"}
+      ]
+    }
+  ]
+}

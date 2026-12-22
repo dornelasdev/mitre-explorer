@@ -32,6 +32,12 @@ func (app *App) handleProfile(args []string) error {
 		fmt.Fprintf(app.out, "  %s: %s\n", entry.ComponentID, entry.Status)
 	}
 	fmt.Fprintln(app.out, "Availability is manually declared; unlisted components are unknown.")
+	if len(profile.TelemetrySources) != 0 {
+		fmt.Fprintf(app.out, "Telemetry source/channel declarations (%d):\n", len(profile.TelemetrySources))
+		for _, entry := range profile.TelemetrySources {
+			fmt.Fprintf(app.out, "  %s / %q / %q: %s\n", entry.ComponentID, entry.Source, entry.Channel, entry.Status)
+		}
+	}
 	return nil
 }
 

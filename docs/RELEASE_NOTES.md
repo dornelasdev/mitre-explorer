@@ -5,6 +5,9 @@
 - Add `profile baseline` to browse explicit detection paths for a defensive
   scope in one snapshot, distinguishing missing watched IDs from present
   objects without linked paths.
+- Allow optional source/channel telemetry declarations in defensive profiles.
+  Baselines show exact matches; an unlisted channel stays unknown even if the
+  component is declared available.
 
 ## v1.4.0
 
