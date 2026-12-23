@@ -10,11 +10,17 @@ import (
 )
 
 func (app *App) handleTriage(args []string) error {
-	var profilePath, from, to, reviews string
-	var queue bool
+	var profilePath, from, to, reviews, findingID string
+	var queue, pending bool
 	for i := 1; i < len(args); i++ {
 		var option *string
 		switch args[i] {
+		case "--pending":
+			if pending {
+				return invalidUsage("--pending can only be used once")
+			}
+			pending = true
+			continue
 		case "--queue":
 			if queue {
 				return invalidUsage("--queue can only be used once")
@@ -29,6 +35,8 @@ func (app *App) handleTriage(args []string) error {
 			option = &to
 		case "--reviews":
 			option = &reviews
+		case "--finding":
+			option = &findingID
 		default:
 			return invalidUsage("unknown triage option: %s", args[i])
 		}
@@ -45,6 +53,12 @@ func (app *App) handleTriage(args []string) error {
 	if profilePath == "" || from == "" || to == "" {
 		return invalidUsage("triage requires --profile, --from, and --to")
 	}
+	if pending && findingID != "" {
+		return invalidUsage("--pending and --finding cannot be combined")
+	}
+	if findingID != "" && !review.ValidFindingID(findingID) {
+		return invalidUsage("--finding requires the full finding ID (F- followed by 24 lowercase hex digits)")
+	}
 	profile, err := app.loadScopeProfile(profilePath)
 	if err != nil {
 		return err
@@ -60,6 +74,10 @@ func (app *App) handleTriage(args []string) error {
 	impact, err := attack.CompareDetectionImpact(from, to, profile.Matrix+"-attack", profile.Techniques, profile.Analytics)
 	if err != nil {
 		return err
+	}
+	if pending || findingID != "" {
+		findings := review.Queue(impact, profile.Telemetry)
+		return app.printFocusedReviewQueue(profile.Matrix, findings, records, findingID)
 	}
 
 	fmt.Fprintln(app.out, app.title("Defensive Snapshot Impact"))
@@ -103,25 +121,63 @@ func (app *App) printReviewQueue(matrix string, queue []review.Finding, records 
 	fmt.Fprintln(app.out, "\n"+app.title("Defensive Review Queue"))
 	fmt.Fprintf(app.out, "Findings: %d\n", len(queue))
 	for _, finding := range queue {
-		fmt.Fprintf(app.out, "  [%s] %s: %s\n", finding.Priority, finding.Kind, finding.Reason)
-		fmt.Fprintf(app.out, "    Subject: %q\n", strings.Join(finding.Subject, " -> "))
-		for _, evidence := range finding.Evidence {
-			fmt.Fprintln(app.out, "    Evidence: "+evidence)
-		}
 		id, revision := finding.TrackingKeys(matrix)
-		fmt.Fprintf(app.out, "    Finding ID: %s\n    Evidence revision: %s\n", id, revision)
-		if record, found := records[id]; found {
-			fmt.Fprintf(app.out, "    Review: %s (owner: %q)\n", record.Status, record.Owner)
-			if record.Evidence != revision {
-				fmt.Fprintln(app.out, "    Needs re-review: evidence changed since the saved review.")
-			}
-			if record.Note != "" {
-				fmt.Fprintf(app.out, "    Note: %q\n", record.Note)
-			}
-		} else if records != nil {
-			fmt.Fprintln(app.out, "    Review: untracked")
-		}
+		app.printReviewFinding(finding, id, revision, records)
 	}
+}
+
+func (app *App) printReviewFinding(finding review.Finding, id, revision string, records map[string]review.Record) {
+	fmt.Fprintf(app.out, "  [%s] %s: %s\n", finding.Priority, finding.Kind, finding.Reason)
+	fmt.Fprintf(app.out, "    Subject: %q\n", strings.Join(finding.Subject, " -> "))
+	for _, evidence := range finding.Evidence {
+		fmt.Fprintln(app.out, "    Evidence: "+evidence)
+	}
+	fmt.Fprintf(app.out, "    Finding ID: %s\n    Evidence revision: %s\n", id, revision)
+	if record, found := records[id]; found {
+		fmt.Fprintf(app.out, "    Review: %s (owner: %q)\n", record.Status, record.Owner)
+		if record.Evidence != revision {
+			fmt.Fprintln(app.out, "    Needs re-review: evidence changed since the saved review.")
+		}
+		if record.Note != "" {
+			fmt.Fprintf(app.out, "    Note: %q\n", record.Note)
+		}
+	} else if records != nil {
+		fmt.Fprintln(app.out, "    Review: untracked")
+	}
+}
+
+// A focused view filters only the presentation, not the queue or tracking keys.
+func (app *App) printFocusedReviewQueue(matrix string, queue []review.Finding, records map[string]review.Record, findingID string) error {
+	if findingID != "" {
+		for _, finding := range queue {
+			id, revision := finding.TrackingKeys(matrix)
+			if id == findingID {
+				fmt.Fprintln(app.out, app.title("Defensive Review Finding"))
+				app.printReviewFinding(finding, id, revision, records)
+				return nil
+			}
+		}
+		return fmt.Errorf("finding %q not found in the current review queue", findingID)
+	}
+
+	var rows []string
+	for _, finding := range queue {
+		id, revision := finding.TrackingKeys(matrix)
+		status := "untracked"
+		if record, found := records[id]; found {
+			if record.Evidence == revision {
+				continue
+			}
+			status = fmt.Sprintf("needs re-review (owner: %q)", record.Owner)
+		}
+		rows = append(rows, fmt.Sprintf("  %s [%s] %s %q: %s", id, finding.Priority, finding.Kind, strings.Join(finding.Subject, " -> "), status))
+	}
+	fmt.Fprintln(app.out, app.title("Pending Defensive Reviews"))
+	fmt.Fprintf(app.out, "Findings: %d of %d\n", len(rows), len(queue))
+	for _, row := range rows {
+		fmt.Fprintln(app.out, row)
+	}
+	return nil
 }
 
 func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []scope.TelemetryDeclaration) {
@@ -153,11 +209,14 @@ func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []
 }
 
 func (app *App) printTriageHelp() {
-	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--queue] [--reviews <file>] [--matrix <matrix>] [--plain]")
+	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--queue] [--reviews <file>] [--pending | --finding <id>] [--matrix <matrix>] [--plain]")
 	fmt.Fprintln(app.out, "Traces explicit detection paths involving watched techniques or analytics in two local bundles.")
 	fmt.Fprintln(app.out, "The profile and both bundles must match the selected matrix.")
 	fmt.Fprintln(app.out, "Separates unresolved references from declared and unknown local telemetry availability.")
 	fmt.Fprintln(app.out, "--queue adds an evidence-linked defensive review queue.")
 	fmt.Fprintln(app.out, "--reviews reads local review records and flags changed evidence without writing the file.")
+	fmt.Fprintln(app.out, "--pending shows only untracked or stale findings, one line per finding.")
+	fmt.Fprintln(app.out, "--finding <id> prints one exact finding and its evidence. Copy the full ID from the queue.")
+	fmt.Fprintln(app.out, "Examples (add to a triage invocation): --reviews reviews.json --pending, or --finding F-8c2c160d1cde03755792455c")
 	fmt.Fprintln(app.out, "Reads no cache or live telemetry and does not infer deployed coverage.")
 }

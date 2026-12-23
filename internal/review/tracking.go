@@ -27,6 +27,10 @@ var (
 	evidenceVersion = regexp.MustCompile(`^[a-f0-9]{64}$`)
 )
 
+func ValidFindingID(id string) bool {
+	return recordID.MatchString(id)
+}
+
 // TrackingKeys separates a stable subject ID from the evidence that was reviewed.
 // Neither depends on snapshot filenames or ordering.
 func (finding Finding) TrackingKeys(matrix string) (id, evidence string) {
@@ -81,7 +85,7 @@ func LoadRecords(path string) (map[string]Record, error) {
 	}
 	records := make(map[string]Record, len(rows))
 	for i, row := range rows {
-		if !recordID.MatchString(row.ID) || !evidenceVersion.MatchString(row.Evidence) {
+		if !ValidFindingID(row.ID) || !evidenceVersion.MatchString(row.Evidence) {
 			return nil, fmt.Errorf("review %d: invalid finding ID or evidence revision", i+1)
 		}
 		if _, exists := records[row.ID]; exists {

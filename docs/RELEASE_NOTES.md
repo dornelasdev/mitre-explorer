@@ -8,6 +8,8 @@
 - Allow optional source/channel telemetry declarations in defensive profiles.
   Baselines show exact matches; an unlisted channel stays unknown even if the
   component is declared available.
+- Focus triage with a compact pending review queue or look up one exact finding
+  and its evidence without printing the full impact report.
 
 ## v1.4.0
 

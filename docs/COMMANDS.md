@@ -265,6 +265,18 @@ status plus **Needs re-review**. After reviewing it again, update the stored
 revision. Records absent from the current queue stay in the local file.
 The CLI never writes or uploads the review file.
 
+#### Focus The Review Queue
+
+Add `--pending` to a `triage` command for a one-line queue of untracked findings
+and saved reviews whose evidence is stale. Current records are hidden regardless
+of status. Without `--reviews`, all findings are untracked. The filtered view
+preserves finding IDs and priority order.
+
+Add `--finding <id>` instead to see the full evidence and any saved review for
+one exact finding, even when it would be hidden from the pending view. Copy the
+full ID from `--queue` or `--pending`; a well-formed ID absent from the current
+queue returns exit code 1. Neither focused view prints the full impact report.
+
 ## Techniques
 
 Techniques are the main ATT&CK behaviors explored by the tool. You can search for
