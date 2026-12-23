@@ -659,6 +659,9 @@ The TUI loads the selected local cache and opens an Explore menu for tactics,
 groups, mitigations, software, campaigns, detection strategies, analytics, and
 data components. With ICS selected, the Explore menu and search scopes also
 include assets. Open an object's details and press `Enter` to follow its mappings.
+From **Data Components**, open a component and choose **Mapped Analytics** to
+browse the analytics that reference it. Equivalent ATT&CK and STIX references
+do not repeat an analytic. Press `b` or `Esc` to retrace the same selections.
 When tactic metadata is available, **Tactics** opens a details page before the
 technique list; name-only entries still open the technique list directly.
 Techniques expose reverse mappings and procedure examples. Where the cache has

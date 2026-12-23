@@ -160,7 +160,7 @@ func TestEntityRelationshipsUseGenericPages(t *testing.T) {
 		{"campaigns", []string{"Mapped Techniques:1", "Software:0", "Attributed Groups:0"}},
 		{"detections", []string{"Detected Techniques:1", "Analytics:1", "Data Components:1"}},
 		{"analytics", []string{"Data Components:1"}},
-		{"data-components", []string{"Mapped Techniques:1"}},
+		{"data-components", []string{"Mapped Techniques:1", "Mapped Analytics:1"}},
 	}
 
 	for _, test := range tests {

@@ -299,7 +299,11 @@ func (m model) relationItems(source browseItem) []browseItem {
 		components.issues = attack.AnalyticReferenceIssues(m.cache, source.id)
 		return []browseItem{components}
 	case itemDataComponent:
-		return []browseItem{relation("Mapped Techniques", techniqueItems(attack.TechniquesByDataComponent(m.cache, source.id)))}
+		component, _ := attack.FindDataComponent(m.cache, source.id)
+		return []browseItem{
+			relation("Mapped Techniques", techniqueItems(attack.TechniquesByDataComponent(m.cache, source.id))),
+			relation("Mapped Analytics", analyticItems(attack.AnalyticsByDataComponent(m.cache, component))),
+		}
 	case itemAsset:
 		return []browseItem{relation("Mapped Techniques", techniqueItems(attack.TechniquesTargetingAsset(m.cache, source.id)))}
 	default:

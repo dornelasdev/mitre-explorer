@@ -10,6 +10,8 @@
   component is declared available.
 - Focus triage with a compact pending review queue or look up one exact finding
   and its evidence without printing the full impact report.
+- Browse mapped analytics from a data component in the TUI and return to the
+  same list selection with Back.
 
 ## v1.4.0
 
