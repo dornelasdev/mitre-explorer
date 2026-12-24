@@ -11,10 +11,16 @@ import (
 
 func (app *App) handleTriage(args []string) error {
 	var profilePath, from, to, reviews, findingID string
-	var queue, pending bool
+	var queue, pending, failOnNewUnresolved bool
 	for i := 1; i < len(args); i++ {
 		var option *string
 		switch args[i] {
+		case "--fail-on-new-unresolved":
+			if failOnNewUnresolved {
+				return invalidUsage("--fail-on-new-unresolved can only be used once")
+			}
+			failOnNewUnresolved = true
+			continue
 		case "--pending":
 			if pending {
 				return invalidUsage("--pending can only be used once")
@@ -55,6 +61,9 @@ func (app *App) handleTriage(args []string) error {
 	}
 	if pending && findingID != "" {
 		return invalidUsage("--pending and --finding cannot be combined")
+	}
+	if failOnNewUnresolved && (pending || findingID != "") {
+		return invalidUsage("--fail-on-new-unresolved cannot be combined with --pending or --finding")
 	}
 	if findingID != "" && !review.ValidFindingID(findingID) {
 		return invalidUsage("--finding requires the full finding ID (F- followed by 24 lowercase hex digits)")
@@ -114,7 +123,28 @@ func (app *App) handleTriage(args []string) error {
 	if queue {
 		app.printReviewQueue(profile.Matrix, review.Queue(impact, profile.Telemetry), records)
 	}
+	if failOnNewUnresolved {
+		return app.printReferenceGate(impact.UnresolvedReferences)
+	}
 	return nil
+}
+
+func (app *App) printReferenceGate(refs []attack.ScopedSnapshotReference) error {
+	var regressions []attack.SnapshotReference
+	for _, ref := range refs {
+		if ref.NewlyUnresolved {
+			regressions = append(regressions, ref.SnapshotReference)
+		}
+	}
+	if len(regressions) == 0 {
+		fmt.Fprintln(app.out, "\nReference regression gate: PASS (no newly unresolved watched references)")
+		return nil
+	}
+	fmt.Fprintf(app.out, "\nReference regression gate: FAIL (%d newly unresolved watched reference(s))\n", len(regressions))
+	for _, ref := range regressions {
+		fmt.Fprintln(app.out, "  "+triageReferenceLabel(ref))
+	}
+	return fmt.Errorf("reference regression gate failed: %d newly unresolved watched reference(s)", len(regressions))
 }
 
 func (app *App) printReviewQueue(matrix string, queue []review.Finding, records map[string]review.Record) {
@@ -184,11 +214,7 @@ func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []
 	if len(impact.UnresolvedReferences) != 0 {
 		fmt.Fprintln(app.out, "\n"+app.title("Unresolved ATT&CK References"))
 		for _, ref := range impact.UnresolvedReferences {
-			fmt.Fprintf(app.out, "  %s -> [%s] %q", ref.SourceID, ref.TargetKind, ref.Reference)
-			if ref.TargetID != "" && ref.TargetID != ref.Reference {
-				fmt.Fprintf(app.out, " (%s in other snapshot)", ref.TargetID)
-			}
-			fmt.Fprintf(app.out, ": unresolved in %s\n", review.SnapshotSides(ref.SnapshotPresence))
+			fmt.Fprintf(app.out, "  %s: unresolved in %s\n", triageReferenceLabel(ref.SnapshotReference), review.SnapshotSides(ref.SnapshotPresence))
 		}
 	}
 	if len(impact.ResolvedComponents) != 0 {
@@ -208,8 +234,16 @@ func (app *App) printTriageContext(impact attack.SnapshotImpact, declarations []
 	fmt.Fprintln(app.out, "\nTelemetry declarations are not proof of working detection coverage.")
 }
 
+func triageReferenceLabel(ref attack.SnapshotReference) string {
+	label := fmt.Sprintf("%s -> [%s] %q", ref.SourceID, ref.TargetKind, ref.Reference)
+	if ref.TargetID != "" && ref.TargetID != ref.Reference {
+		label += fmt.Sprintf(" (%s in other snapshot)", ref.TargetID)
+	}
+	return label
+}
+
 func (app *App) printTriageHelp() {
-	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--queue] [--reviews <file>] [--pending | --finding <id>] [--matrix <matrix>] [--plain]")
+	app.printCommandHint("Usage: ", "triage --profile <file> --from <old_bundle.json> --to <new_bundle.json> [--queue] [--reviews <file>] [--pending | --finding <id> | --fail-on-new-unresolved] [--matrix <matrix>] [--plain]")
 	fmt.Fprintln(app.out, "Traces explicit detection paths involving watched techniques or analytics in two local bundles.")
 	fmt.Fprintln(app.out, "The profile and both bundles must match the selected matrix.")
 	fmt.Fprintln(app.out, "Separates unresolved references from declared and unknown local telemetry availability.")
@@ -217,6 +251,8 @@ func (app *App) printTriageHelp() {
 	fmt.Fprintln(app.out, "--reviews reads local review records and flags changed evidence without writing the file.")
 	fmt.Fprintln(app.out, "--pending shows only untracked or stale findings, one line per finding.")
 	fmt.Fprintln(app.out, "--finding <id> prints one exact finding and its evidence. Copy the full ID from the queue.")
+	fmt.Fprintln(app.out, "--fail-on-new-unresolved appends a gate result: exit 1 for newly unresolved watched references; exit 0 otherwise on a successful comparison.")
+	fmt.Fprintln(app.out, "Existing unresolved references, resolved references, and telemetry inventory do not fail the gate.")
 	fmt.Fprintln(app.out, "Examples (add to a triage invocation): --reviews reviews.json --pending, or --finding F-8c2c160d1cde03755792455c")
 	fmt.Fprintln(app.out, "Reads no cache or live telemetry and does not infer deployed coverage.")
 }

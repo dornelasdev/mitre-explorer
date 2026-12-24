@@ -230,6 +230,36 @@ longer resolves in the new snapshot. The command does not collect telemetry
 or verify that a detection is deployed or working. The profile and both raw
 snapshots must match the selected matrix. `compare` is unchanged.
 
+#### Gate On New Reference Regressions
+
+Add `--fail-on-new-unresolved` to check two pinned local snapshots with the
+same defensive profile. This example intentionally fails on a fixture regression:
+
+```bash
+mitre-explorer triage --profile internal/scope/testdata/enterprise-profile.json \
+  --from internal/attack/testdata/impact-before.json \
+  --to internal/attack/testdata/impact-after.json --fail-on-new-unresolved --plain
+```
+
+The gate appends a result to the normal report and lists blocking references.
+It checks strategy-to-analytic and analytic-to-component references in the new
+watched scope. A reference blocks if it has no active target in the new snapshot
+and either resolved before or was not present before. An existing gap does not
+block, even if a changed path brings it into scope. Resolved references, removed
+links, and unavailable or unknown local telemetry do not block by themselves.
+This is not a check that all watch IDs exist or that detection coverage works.
+
+- Exit `0`: comparison succeeded and no watched reference regressed.
+- Exit `1`: the gate failed or a file/comparison could not be read or processed.
+  A failing comparison has no PASS/FAIL gate result.
+- Exit `2`: invalid usage.
+
+Use the built or installed binary when checking exit codes in a script; `go run`
+wraps nonzero program exits. The gate can be combined with `--queue` or
+`--reviews`, but not with the focused `--pending` or `--finding` views.
+
+#### Review Impact Findings
+
 Add `--queue` to the same `triage` command for a defensive review queue.
 Removed links and references unresolved in the newer snapshot are marked
 `review first`. Added links and telemetry declared unavailable are marked

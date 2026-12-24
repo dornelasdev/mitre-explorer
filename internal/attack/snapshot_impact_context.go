@@ -15,6 +15,9 @@ type SnapshotPresence struct {
 type ScopedSnapshotReference struct {
 	SnapshotReference
 	SnapshotPresence
+	// NewlyUnresolved is relative to the old bundle, even if the source was
+	// outside the watched scope there.
+	NewlyUnresolved bool
 }
 
 type ScopedSnapshotComponent struct {
@@ -42,7 +45,8 @@ func snapshotImpactContext(before, after snapshot, oldGraph, newGraph detectionG
 			}
 			// A watched analytic can stop resolving in one snapshot. Keep its
 			// unresolved reference in scope using the other snapshot's ID.
-			ref.TargetID = other.references[key].TargetID
+			otherRef, existed := other.references[key]
+			ref.TargetID = otherRef.TargetID
 			_, targetWatched := watched[snapshotObjectKey(key.target, ref.TargetID)]
 			_, rawTargetWatched := watched[snapshotObjectKey(key.target, ref.Reference)]
 			if !sourceInScope && !targetWatched && !rawTargetWatched {
@@ -51,6 +55,9 @@ func snapshotImpactContext(before, after snapshot, oldGraph, newGraph detectionG
 			item := unresolved[key]
 			item.SnapshotReference = ref
 			item.SnapshotPresence.mark(isBefore)
+			if !isBefore {
+				item.NewlyUnresolved = !existed || otherRef.TargetID != ""
+			}
 			unresolved[key] = item
 		}
 	}

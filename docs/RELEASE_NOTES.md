@@ -12,6 +12,8 @@
   and its evidence without printing the full impact report.
 - Browse mapped analytics from a data component in the TUI and return to the
   same list selection with Back.
+- Opt in to a triage regression gate for newly unresolved watched ATT&CK
+  references, without failing on existing gaps or unknown telemetry.
 
 ## v1.4.0
 
